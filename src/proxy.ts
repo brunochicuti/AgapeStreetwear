@@ -9,6 +9,7 @@ const isPublicRoute = createRouteMatcher([
   "/termos(.*)",
   "/privacidade(.*)",
   "/cookies(.*)",
+  "/sitemap.xml",
   "/api/cron(.*)",
   "/api/webhooks(.*)",
   "/api/internal/whatsapp-notification(.*)",
