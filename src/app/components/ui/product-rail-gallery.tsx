@@ -1156,10 +1156,9 @@ function Detail({ uid, item, index, total, hanger, labels, reduced, source, onLi
   const [shown, setShown] = React.useState(false);
   const [quantity, setQuantity] = React.useState(1);
   const [selectedSize, setSelectedSize] = React.useState<string | null>(null);
-  // Limite de estoque (vem do metadata "estoque" da Stripe). Sem estoque definido, não limita.
-  const estoque = item.product?.estoque ?? null;
-  const maxQtd = estoque === null ? Infinity : Math.max(0, estoque);
-  const semEstoque = maxQtd === 0;
+  // Produtos são produzidos sob encomenda, sem limite de estoque físico.
+  const maxQtd = Infinity;
+  const semEstoque = false;
   const angle = React.useRef({ value: 0, target: 0, velocity: 0, raf: 0, last: 0, dragging: false, startX: 0, startAngle: 0 });
   const closing = React.useRef(false);
   const kind = item.kind ?? "tee";

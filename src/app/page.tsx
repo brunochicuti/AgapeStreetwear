@@ -7,18 +7,10 @@ import prisma from "@/src/lib/prisma";
 /**
  * Etiqueta da peça (aparece pendurada na arara e no card).
  * Prioridade:
- *  1. metadata "estoque" = 0          -> ESGOTADO
- *  2. metadata "estoque" de 1 a 3     -> ÚLTIMAS UNIDADES
- *  3. metadata "etiqueta" (texto)     -> ex.: MAIS VENDIDO, DROP 01
- *  4. criado nos últimos 30 dias      -> NOVO
+ *  1. metadata "etiqueta" (texto) -> ex.: MAIS VENDIDO, DROP 01
+ *  2. criado nos últimos 30 dias -> NOVO
  */
 function calcularEtiqueta(product: Stripe.Product): string | undefined {
-  const estoque = product.metadata?.estoque?.trim();
-  const qtd = estoque ? Number(estoque) : NaN;
-
-  if (!Number.isNaN(qtd) && qtd <= 0) return "ESGOTADO";
-  if (!Number.isNaN(qtd) && qtd <= 3) return "ÚLTIMAS UNIDADES";
-
   const manual = product.metadata?.etiqueta?.trim();
   if (manual) return manual.toUpperCase();
 

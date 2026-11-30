@@ -157,11 +157,6 @@ async function getProduct(id: string) {
     return null;
   }
 
-  const estoqueRaw = produto.metadata?.estoque?.trim();
-  const estoque =
-    estoqueRaw && !Number.isNaN(Number(estoqueRaw))
-      ? Number(estoqueRaw)
-      : null;
 
   return {
     id: produto.id,
@@ -170,7 +165,6 @@ async function getProduct(id: string) {
     image: produto.images[0],
     description: produto.description,
     currency: preco.currency,
-    estoque,
   };
 }
 
@@ -263,14 +257,7 @@ async function ProductContent({ params }: ProductPageProps) {
               name: "Agape Streetwear",
               url: "https://agapestreetwear.com.br",
             },
-            ...(product.estoque !== null
-              ? {
-                  availability:
-                    product.estoque > 0
-                      ? "https://schema.org/InStock"
-                      : "https://schema.org/OutOfStock",
-                }
-              : {}),
+            availability: "https://schema.org/InStock",
           },
         }
       : {}),
