@@ -121,10 +121,6 @@ import AddCart from "../../components/AddCart";
 
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Produto",
-};
-
 type ProductPageProps = {
   params: Promise<{
     id: string;
@@ -168,6 +164,56 @@ async function getProduct(id: string) {
     image: produto.images[0],
     description: produto.description,
     currency: preco.currency,
+  };
+}
+
+export async function generateMetadata(
+  { params }: ProductPageProps
+): Promise<Metadata> {
+  const { id } = await params;
+  let product;
+
+  try {
+    product = await getProduct(id);
+  } catch {
+    return {
+      title: "Produto não encontrado | Agape Streetwear",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  if (!product) {
+    return {
+      title: "Produto não encontrado | Agape Streetwear",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = `${product.name} | Agape Streetwear`;
+  const description = product.description?.trim() ||
+    `Conheça ${product.name} na Agape Streetwear. Confira os detalhes e compre online.`;
+  const canonical = `/product/${id}`;
+
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: canonical,
+      siteName: "Agape Streetwear",
+      locale: "pt_BR",
+      ...(product.image ? { images: [{ url: product.image, alt: product.name }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(product.image ? { images: [product.image] } : {}),
+    },
+    robots: { index: true, follow: true },
   };
 }
 

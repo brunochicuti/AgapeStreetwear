@@ -21,27 +21,30 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://agapestreetwear.com.br"),
+
   title: {
-    default: "Agape Streetwear | Moda Urbana",
+    default: "Agape Streetwear | Loja de Roupas Streetwear",
     template: "%s | Agape Streetwear",
   },
+
   description:
-    "Conheça a Agape Streetwear: roupas e acessórios de moda urbana. Confira nossa coleção e encontre seu estilo.",
+    "Conheça a Agape Streetwear, sua loja de moda urbana. Encontre roupas streetwear, confira nossa coleção e compre online.",
+
   robots: {
     index: true,
     follow: true,
   },
+
   openGraph: {
-    title: "Agape Streetwear | Moda Urbana",
+    title: "Agape Streetwear | Loja de Roupas Streetwear",
     description:
-      "Roupas e acessórios de moda urbana. Conheça a coleção Agape Streetwear.",
+      "Conheça nossa coleção de roupas streetwear e moda urbana. Compre online na Agape Streetwear.",
     url: "https://agapestreetwear.com.br",
     siteName: "Agape Streetwear",
     locale: "pt_BR",
     type: "website",
   },
 };
-
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
