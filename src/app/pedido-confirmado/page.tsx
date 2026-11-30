@@ -37,6 +37,7 @@ export default function PedidoConfirmado() {
   const clearCart = useCartStore((state) => state.clearCart);
 
   const [pedido, setPedido] = useState<Pedido | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState("");
   const [status, setStatus] = useState("Verificando pagamento...");
   const [carregando, setCarregando] = useState(true);
   const [trackingToken, setTrackingToken] = useState("");
@@ -88,6 +89,7 @@ export default function PedidoConfirmado() {
         const resultado = data as RespostaPedido;
 
         setPedido(resultado.order);
+        setPaymentStatus(resultado.paymentStatus);
 
         const aprovado =
           resultado.paymentStatus === "succeeded" &&
@@ -151,7 +153,9 @@ export default function PedidoConfirmado() {
     };
   }, [clearCart]);
 
-  const aprovado = pedido?.status === "paid";
+  const aprovado =
+    pedido?.status === "paid" &&
+    paymentStatus === "succeeded";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-white px-5 py-12 text-black">
