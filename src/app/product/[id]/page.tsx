@@ -157,6 +157,12 @@ async function getProduct(id: string) {
     return null;
   }
 
+  const estoqueRaw = produto.metadata?.estoque?.trim();
+  const estoque =
+    estoqueRaw && !Number.isNaN(Number(estoqueRaw))
+      ? Number(estoqueRaw)
+      : null;
+
   return {
     id: produto.id,
     price: preco.unit_amount,
@@ -164,6 +170,7 @@ async function getProduct(id: string) {
     image: produto.images[0],
     description: produto.description,
     currency: preco.currency,
+    estoque,
   };
 }
 
@@ -232,8 +239,51 @@ async function ProductContent({ params }: ProductPageProps) {
     notFound();
   }
 
+  const productUrl = `https://agapestreetwear.com.br/product/${product.id}`;
+
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description:
+      product.description?.trim() ||
+      `Conheça ${product.name} na Agape Streetwear.`,
+    sku: product.id,
+    ...(product.image ? { image: [product.image] } : {}),
+    ...(product.price !== null
+      ? {
+          offers: {
+            "@type": "Offer",
+            url: productUrl,
+            price: (product.price / 100).toFixed(2),
+            priceCurrency: product.currency.toUpperCase(),
+            itemCondition: "https://schema.org/NewCondition",
+            seller: {
+              "@type": "Organization",
+              name: "Agape Streetwear",
+              url: "https://agapestreetwear.com.br",
+            },
+            ...(product.estoque !== null
+              ? {
+                  availability:
+                    product.estoque > 0
+                      ? "https://schema.org/InStock"
+                      : "https://schema.org/OutOfStock",
+                }
+              : {}),
+          },
+        }
+      : {}),
+  };
+
+  const jsonLd = JSON.stringify(structuredData).replace(/</g, "\\u003c");
+
   return (
     <div className="flex flex-col md:flex-row items-center max-w-7xl mx-auto gap-8 p-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <ProductImage product={product} />
 
       <div className="flex flex-col">
