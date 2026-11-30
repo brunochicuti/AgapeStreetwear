@@ -280,15 +280,9 @@ const pagamentoNovo = await stripe.paymentIntents.create(
     amount: Math.round(pedido.amount * 100),
     currency: pedido.currency.toLowerCase(),
 
-    ...(paymentMethod
-      ? {
-          allowed_payment_method_types: [paymentMethod],
-        }
-      : {
-          automatic_payment_methods: {
-            enabled: true,
-          },
-        }),
+    automatic_payment_methods: {
+      enabled: true,
+    },
 
     metadata: {
       userId: usuario.externalId,

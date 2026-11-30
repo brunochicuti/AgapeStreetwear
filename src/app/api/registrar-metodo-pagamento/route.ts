@@ -248,7 +248,9 @@ export async function POST(request: Request) {
         {
           amount: Math.round(order.amount * 100),
           currency: "brl",
-          allowed_payment_method_types: ["card"],
+          automatic_payment_methods: {
+            enabled: true,
+          },
           metadata: {
             userId,
             orderId: order.id,
