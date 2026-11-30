@@ -165,11 +165,13 @@ function FormularioPagamento({
   paymentIntentId,
   trackingToken,
   tokenRecuperacao,
+  email,
   onPaymentIntentUpdated,
 }: {
   paymentIntentId: string;
   trackingToken: string;
   tokenRecuperacao: string;
+  email: string;
   onPaymentIntentUpdated: (data: {
     paymentIntentId: string;
     clientSecret: string;
@@ -519,7 +521,14 @@ setMetodoSalvo(metodoAtual);
 
       <div className="rounded-xl border border-gray-200 p-4">
         <PaymentElement
-          options={{ layout: "tabs" }}
+          options={{
+            layout: "tabs",
+            defaultValues: {
+              billingDetails: {
+                email,
+              },
+            },
+          }}
           onChange={(event) => {
             const tipo = event.value.type;
 
@@ -1239,15 +1248,16 @@ const total = pedidoRecuperado
                     options={options}
                     stripe={stripePromise}
                   >
-                  <FormularioPagamento
-                    paymentIntentId={paymentIntent}
-                    trackingToken={trackingToken}
-                    tokenRecuperacao={tokenRecuperacao}
-                    onPaymentIntentUpdated={(data) => {
-                      setPaymentIntent(data.paymentIntentId);
-                      setClientSecret(data.clientSecret);
-                    }}
-                  />
+                    <FormularioPagamento
+                      paymentIntentId={paymentIntent}
+                      trackingToken={trackingToken}
+                      tokenRecuperacao={tokenRecuperacao}
+                      email={comprador.email}
+                      onPaymentIntentUpdated={(data) => {
+                        setPaymentIntent(data.paymentIntentId);
+                        setClientSecret(data.clientSecret);
+                      }}
+                    />
                   </Elements>
                 )}
 
