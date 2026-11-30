@@ -101,7 +101,7 @@ export default function ClothingRailHeroDemo({
         items={items}
         hanger="none"
         eyebrow="STREETWEAR • MODA URBANA"
-        heading="Agape Streetwear — Moda Urbana"
+        heading="Agape Streetwear"
         caption="Conheça nossa coleção de roupas streetwear e peças com identidade própria. Explore os modelos e compre online."
         autoplay={autoplay}
         action={
