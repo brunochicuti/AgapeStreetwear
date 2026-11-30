@@ -1,4 +1,4 @@
-import { ProductType } from "@/src/types/ProductType";
+﻿import { ProductType } from "@/src/types/ProductType";
 import { cacheLife } from "next/cache";
 import ClothingRailHeroDemo from "./components/ClothingRailDemo";
 import Stripe from "stripe";
@@ -64,8 +64,40 @@ export default async function Home() {
     },
   });
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://agapestreetwear.com.br/#organization",
+        name: "Agape Streetwear",
+        url: "https://agapestreetwear.com.br/",
+        logo: {
+          "@type": "ImageObject",
+          url: "https://agapestreetwear.com.br/logo_agape.png",
+        },
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://agapestreetwear.com.br/#website",
+        url: "https://agapestreetwear.com.br/",
+        name: "Agape Streetwear",
+        publisher: {
+          "@id": "https://agapestreetwear.com.br/#organization",
+        },
+        inLanguage: "pt-BR",
+      },
+    ],
+  };
+
   return (
     <div className="relative w-full overflow-hidden text-foreground">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+        }}
+      />
       {/* Arara com largura total de ponta a ponta */}
       <ClothingRailHeroDemo products={products} images={images} />
     </div>

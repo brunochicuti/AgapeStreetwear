@@ -1,4 +1,4 @@
-
+﻿
 "use client";
 
 import ClothingRailHero from "./ui/product-rail-gallery";
@@ -100,9 +100,9 @@ export default function ClothingRailHeroDemo({
       <ClothingRailHero
         items={items}
         hanger="none"
-        eyebrow="Agape Streetwear"
-        heading="Arara de Produtos"
-        caption="Passe o cursor e clique na peça para ver os detalhes e as diferentes vistas."
+        eyebrow="STREETWEAR • MODA URBANA"
+        heading="Agape Streetwear — Moda Urbana"
+        caption="Conheça nossa coleção de roupas streetwear e peças com identidade própria. Explore os modelos e compre online."
         autoplay={autoplay}
         action={
           <button
