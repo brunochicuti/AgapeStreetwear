@@ -107,6 +107,7 @@ export default function AdminPage() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [atualizando, setAtualizando] = useState<string | null>(null);
+  const [resolvendoRevisao, setResolvendoRevisao] = useState<string | null>(null);
   const [solicitacoes, setSolicitacoes] = useState<SolicitacaoPrivacidade[]>([]);
   const [carregandoSolicitacoes, setCarregandoSolicitacoes] = useState(true);
   const [atualizandoSolicitacao, setAtualizandoSolicitacao] = useState<string | null>(null);
@@ -253,6 +254,51 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
     }
   }
 
+    async function resolverRevisao(
+    pedido: Pedido,
+    novoStatus: "paid" | "canceled"
+  ) {
+    const mensagem =
+      novoStatus === "paid"
+        ? `Aprovar o pedido ${pedido.id}? Só faça isso depois de conferir o pagamento na Stripe. O pedido volta ao fluxo normal de entrega.`
+        : `Cancelar o pedido ${pedido.id}? Isso encerra o pedido no sistema, mas NÃO devolve dinheiro: o reembolso é feito na Stripe.`;
+
+    if (!window.confirm(mensagem)) return;
+
+    try {
+      setResolvendoRevisao(pedido.id);
+      setErro("");
+
+      const resposta = await fetch(
+        `/api/admin/pedidos/${encodeURIComponent(pedido.id)}/revisao`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: novoStatus }),
+        }
+      );
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(
+          dados.error || "Não foi possível resolver a revisão."
+        );
+      }
+
+      await carregarPedidos();
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Erro ao resolver a revisão do pedido."
+      );
+    } finally {
+      setResolvendoRevisao(null);
+    }
+  }
 
   async function atualizarSolicitacao(
     solicitacao: SolicitacaoPrivacidade,
@@ -990,6 +1036,37 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
                       </button>
                     </div>
                   )}
+
+                                    {pedido.status === "review_required" && (
+                    <div className="border-t border-neutral-800 pt-6">
+                      <div className="mb-4 rounded-lg border border-amber-900 bg-amber-950 p-4 text-sm text-amber-200">
+                        Este pedido está em análise: houve estorno, contestação
+                        ou divergência de valor. Confira o pagamento na Stripe
+                        antes de decidir.
+                      </div>
+
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          onClick={() => resolverRevisao(pedido, "paid")}
+                          disabled={resolvendoRevisao !== null}
+                          className="rounded-lg bg-white px-5 py-4 text-sm font-black uppercase text-black transition hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {resolvendoRevisao === pedido.id
+                            ? "Atualizando..."
+                            : "Aprovar pedido"}
+                        </button>
+
+                        <button
+                          onClick={() => resolverRevisao(pedido, "canceled")}
+                          disabled={resolvendoRevisao !== null}
+                          className="rounded-lg border border-red-800 px-5 py-4 text-sm font-black uppercase text-red-300 transition hover:bg-red-950 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Cancelar pedido
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   </div>
                 </details>
                 </article>
