@@ -4,9 +4,12 @@
 import { useCartStore } from "@/src/store";
 import CartDrawer from "./CartDrawer";
 import { ShoppingBag } from "lucide-react";
+import { useEffect, useState } from "react";
 
 export default function Cart() {
   const useStore = useCartStore();
+  const [montado, setMontado] = useState(false);
+  useEffect(() => setMontado(true), []);
 
   return (
     <>
@@ -31,7 +34,7 @@ export default function Cart() {
       >
         <ShoppingBag size={17} strokeWidth={1.8} />
 
-        <span>Sacola ({useStore.cart?.length ?? 0})</span>
+        <span>Sacola ({montado ? useStore.cart?.length ?? 0 : 0})</span>
       </button>
 
       {useStore.isOpen && <CartDrawer />}

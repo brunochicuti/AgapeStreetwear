@@ -1,13 +1,19 @@
 "use client";
 
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode, useEffect, useState } from "react";
 
-export default function Hydrate({children}:{children: React.ReactNode}){
-    const [isMounted, setIsMounted] = useState(false);
+export default function Hydrate({
+  children,
+  fallback = null,
+}: {
+  children: ReactNode;
+  fallback?: ReactNode;
+}) {
+  const [isMounted, setIsMounted] = useState(false);
 
-    useEffect(() =>{
-        setIsMounted(true);
-    },[]);
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
-    return isMounted ? <>{children}</>:<span>Carregando...</span>;
+  return isMounted ? <>{children}</> : <>{fallback}</>;
 }

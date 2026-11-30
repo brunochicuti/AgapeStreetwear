@@ -136,6 +136,16 @@ export const useCartStore = create<CartState>()(
         }),
         {
             name: "cart-storage",
+            partialize: (state) => ({
+                cart: state.cart,
+                onCheckout: state.onCheckout,
+                paymentIntent: state.paymentIntent,
+            }),
+            merge: (persisted, current) => ({
+                ...current,
+                ...(persisted as Partial<CartState>),
+                isOpen: false,
+            }),
         }
     )
 );

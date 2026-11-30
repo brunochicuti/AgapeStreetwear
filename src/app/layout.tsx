@@ -18,10 +18,30 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+
 export const metadata: Metadata = {
-  title: "Agape Streetwear",
-  description: "Agape Streetwear — moda urbana.",
+  metadataBase: new URL("https://agapestreetwear.com.br"),
+  title: {
+    default: "Agape Streetwear | Moda Urbana",
+    template: "%s | Agape Streetwear",
+  },
+  description:
+    "Conheça a Agape Streetwear: roupas e acessórios de moda urbana. Confira nossa coleção e encontre seu estilo.",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  openGraph: {
+    title: "Agape Streetwear | Moda Urbana",
+    description:
+      "Roupas e acessórios de moda urbana. Conheça a coleção Agape Streetwear.",
+    url: "https://agapestreetwear.com.br",
+    siteName: "Agape Streetwear",
+    locale: "pt_BR",
+    type: "website",
+  },
 };
+
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -31,9 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
       >
         <body className={`${geistSans.variable} ${geistMono.variable} bg-background text-foreground`}>
+          <Navbar />
+          <main className="pt-32 md:pt-0">{children}</main>
           <Hydrate>
-            <Navbar />
-            <main className="pt-32 md:pt-0">{children}</main>
             <SiteFooter />
             <CookiePanel />
           </Hydrate>

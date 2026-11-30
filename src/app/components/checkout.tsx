@@ -264,14 +264,35 @@ if (tokenRecuperacao) {
 
     cobrancaSubstituidaRef.current = true;
 
+    setMetodoSalvo(metodoAtual);
+    setSalvandoMetodo(false);
+    setErro("");
+
     onPaymentIntentUpdated({
       paymentIntentId: novaCobranca.paymentIntentId,
       clientSecret: novaCobranca.clientSecret,
     });
 
+    return;
+  }
+}
+
+else {
+  const resultado = await response.json();
+
+  if (resultado.replacementRequired === true) {
+    if (
+      typeof resultado.paymentIntentId !== "string" ||
+      typeof resultado.clientSecret !== "string"
+    ) {
+      throw new Error("Não foi possível atualizar a cobrança.");
+    }
+
+    cobrancaSubstituidaRef.current = true;
+
     onPaymentIntentUpdated({
-      paymentIntentId: novaCobranca.paymentIntentId,
-      clientSecret: novaCobranca.clientSecret,
+      paymentIntentId: resultado.paymentIntentId,
+      clientSecret: resultado.clientSecret,
     });
 
     return;
@@ -388,9 +409,40 @@ if (tokenRecuperacao) {
 
     cobrancaSubstituidaRef.current = true;
 
+    setMetodoSalvo(metodoAtual);
+    confirmacaoEmAndamento.current = false;
+    setCarregando(false);
+    setErro("");
+
     onPaymentIntentUpdated({
       paymentIntentId: novaCobranca.paymentIntentId,
       clientSecret: novaCobranca.clientSecret,
+    });
+
+    return;
+  }
+}
+
+else {
+  const resultado = await response.json();
+
+  if (resultado.replacementRequired === true) {
+    if (
+      typeof resultado.paymentIntentId !== "string" ||
+      typeof resultado.clientSecret !== "string"
+    ) {
+      throw new Error("Não foi possível atualizar a cobrança.");
+    }
+
+    cobrancaSubstituidaRef.current = true;
+
+    setMetodoSalvo(metodoAtual);
+    setSalvandoMetodo(false);
+    setErro("");
+
+    onPaymentIntentUpdated({
+      paymentIntentId: resultado.paymentIntentId,
+      clientSecret: resultado.clientSecret,
     });
 
     return;

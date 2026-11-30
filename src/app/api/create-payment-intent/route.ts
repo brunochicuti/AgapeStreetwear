@@ -1,10 +1,10 @@
 
+import { randomUUID } from "node:crypto";
 import { auth } from "@clerk/nextjs/server";
 import prisma from "@/src/lib/prisma";
 import { stripe } from "@/src/lib/stripe";
 import { obterTokenAcompanhamento } from "@/src/lib/tracking";
 import { verificarRateLimitCheckout } from "@/src/lib/rate-limit";
-import { registrarNotificacaoEmail } from "@/src/lib/notificacoes-email";
 
 const FRETE_CENTAVOS = 500;
 
@@ -713,6 +713,12 @@ if (!produtosIguais) {
               fromStatus: null,
               toStatus: "pending",
               source: "checkout",
+            },
+          },
+          emailNotifications: {
+            create: {
+              eventType: "order_created",
+              status: "pending",
             },
           },
         },

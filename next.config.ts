@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  experimental: {
+  instantInsights: { validationLevel: "manual-warning" },
+},
   async headers() {
     return [
       {
