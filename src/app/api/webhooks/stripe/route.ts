@@ -6,6 +6,56 @@ import { stripe } from "@/src/lib/stripe";
 import { processarNotificacaoEmail } from "@/src/lib/notificacoes-email";
 import { registrarNotificacoesPedido } from "@/src/lib/registrar-notificacoes-pedido";
 
+async function marcarRevisaoFinanceira(
+  tx: Prisma.TransactionClient,
+  paymentIntentRef: string | Stripe.PaymentIntent | null,
+  origem: "stripe_webhook_refund" | "stripe_webhook_dispute"
+) {
+  const paymentIntentId =
+    typeof paymentIntentRef === "string"
+      ? paymentIntentRef
+      : paymentIntentRef?.id ?? null;
+
+  if (!paymentIntentId) {
+    return "financial_event_without_payment_intent";
+  }
+
+  const pedido = await tx.order.findUnique({
+    where: { paymentIntentID: paymentIntentId },
+    select: { id: true, status: true },
+  });
+
+  if (!pedido) {
+    console.error("Estorno/contestação sem pedido:", paymentIntentId);
+    return "financial_event_order_not_found";
+  }
+
+  if (pedido.status !== "paid") {
+    return "financial_event_status_not_eligible";
+  }
+
+  const revisao = await tx.order.updateMany({
+    where: { id: pedido.id, status: "paid" },
+    data: { status: "review_required" },
+  });
+
+  if (revisao.count > 0) {
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId: pedido.id,
+        fromStatus: "paid",
+        toStatus: "review_required",
+        source: origem,
+      },
+    });
+
+    console.error("Pedido enviado para revisão financeira:", pedido.id, origem);
+    return "financial_event_review_required";
+  }
+
+  return "financial_event_status_not_eligible";
+}
+
 export async function POST(request: Request) {
   const body = await request.text();
   const signature = request.headers.get("stripe-signature");
@@ -38,6 +88,34 @@ export async function POST(request: Request) {
   try {
     let pedidoParaNotificar: string | null = null;
     const resultado = await prisma.$transaction(async (tx) => {
+      if (event.type === "charge.refunded") {
+        await tx.stripeEvent.create({
+          data: { stripeEventId: event.id, type: event.type },
+        });
+
+        const charge = event.data.object as Stripe.Charge;
+
+        return marcarRevisaoFinanceira(
+          tx,
+          charge.payment_intent,
+          "stripe_webhook_refund"
+        );
+      }
+
+      if (event.type === "charge.dispute.created") {
+        await tx.stripeEvent.create({
+          data: { stripeEventId: event.id, type: event.type },
+        });
+
+        const disputa = event.data.object as Stripe.Dispute;
+
+        return marcarRevisaoFinanceira(
+          tx,
+          disputa.payment_intent,
+          "stripe_webhook_dispute"
+        );
+      }
+
       if (
         event.type !== "payment_intent.succeeded" &&
         event.type !== "payment_intent.payment_failed" &&

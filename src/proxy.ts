@@ -26,7 +26,10 @@ export default clerkMiddleware(async (auth, req) => {
     await auth.protect();
   }
 
-  if (isAdminRoute(req)) {
+  if (
+    isAdminRoute(req) &&
+    req.nextUrl.pathname !== "/api/admin/verificar"
+  ) {
     const { userId } = await auth();
     const adminId = process.env.ADMIN_CLERK_USER_ID;
 
