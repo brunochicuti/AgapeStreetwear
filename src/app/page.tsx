@@ -3,6 +3,7 @@ import { cacheLife } from "next/cache";
 import ClothingRailHeroDemo from "./components/ClothingRailDemo";
 import Stripe from "stripe";
 import prisma from "@/src/lib/prisma";
+import Hydrate from "./components/Hydrate";
 
 /**
  * Etiqueta da peça (aparece pendurada na arara e no card).
@@ -99,7 +100,9 @@ export default async function Home() {
         }}
       />
       {/* Arara com largura total de ponta a ponta */}
-      <ClothingRailHeroDemo products={products} images={images} />
+      <Hydrate fallback={<div className="min-h-svh w-full bg-[#F5F1E8]" />}>
+        <ClothingRailHeroDemo products={products} images={images} />
+      </Hydrate>
     </div>
   );
 }
