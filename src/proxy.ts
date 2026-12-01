@@ -1,4 +1,4 @@
-
+﻿
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 const isPublicRoute = createRouteMatcher([
@@ -10,6 +10,7 @@ const isPublicRoute = createRouteMatcher([
   "/privacidade(.*)",
   "/cookies(.*)",
   "/sitemap.xml",
+  "/merchant/feed.xml",
   "/api/cron(.*)",
   "/api/webhooks(.*)",
   "/api/internal/whatsapp-notification(.*)",
