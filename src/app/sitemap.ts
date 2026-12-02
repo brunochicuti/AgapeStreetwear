@@ -1,4 +1,4 @@
-﻿import type { MetadataRoute } from "next";
+import type { MetadataRoute } from "next";
 import Stripe from "stripe";
 import { cacheLife } from "next/cache";
 
@@ -69,6 +69,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${SITE_URL}/cookies`,
       changeFrequency: "yearly",
       priority: 0.2,
+    },
+
+    {
+      url: `${SITE_URL}/politica-de-devolucao`,
+      changeFrequency: "yearly",
+      priority: 0.3,
     },
     ...products.map((product) => ({
       url: `${SITE_URL}/product/${product.id}`,
