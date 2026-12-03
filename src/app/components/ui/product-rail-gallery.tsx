@@ -9,6 +9,7 @@ import type { ProductType } from "@/src/types/ProductType";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { formatPrice } from "@/src/lib/utils";
+import { Ruler } from "lucide-react";
 
 export type GarmentKind = "tee" | "knit" | "hoodie" | "shirt" | "jacket" | "coat";
 
@@ -1487,7 +1488,10 @@ const aplicarRotacao = React.useCallback((valor: number) => {
                   aria-haspopup="dialog"
                   aria-expanded={sizeChartOpen}
                 >
-                  Ver tabela de medidas
+                  <span className="inline-flex items-center gap-1.5">
+                    <Ruler size={14} strokeWidth={1.8} />
+                    Ver tabela de medidas
+                  </span>
                 </button>
               )}
           </div>
