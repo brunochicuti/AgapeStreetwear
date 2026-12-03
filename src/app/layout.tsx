@@ -7,6 +7,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { ptBR } from "@clerk/localizations";
 import Hydrate from "./components/Hydrate";
 import SiteFooter from "./components/SiteFooter";
+import GoogleMerchantBadge from "./components/GoogleMerchantBadge";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -55,6 +56,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       >
         <body className={`${geistSans.variable} ${geistMono.variable} bg-background text-foreground`}>
           <Navbar />
+          <GoogleMerchantBadge />
           <main className="pt-32 md:pt-0">{children}</main>
           <Hydrate>
             <SiteFooter />
@@ -65,4 +67,5 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </ClerkProvider>
   );
 }
+
 
