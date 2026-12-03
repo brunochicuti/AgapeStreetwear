@@ -43,3 +43,7 @@ node_modules/
 dist/
 .env
 *.dump
+*.bak
+*.bak*
+*.backup
+lote*.txt
