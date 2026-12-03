@@ -35,6 +35,9 @@ export interface RailGarment {
   /** Short facts listed in the detail view. */
   details?: string[];
 
+  ratingAverage?: number;
+  ratingCount?: number;
+
   product?: ProductType;
 }
 
@@ -1425,6 +1428,32 @@ const aplicarRotacao = React.useCallback((valor: number) => {
           >
             {item.name}
           </h3>
+
+          {item.ratingCount !== undefined && item.ratingCount > 0 && (
+            <div className="flex items-center justify-center gap-2 md:justify-start">
+              <div
+                className="flex items-center gap-0.5"
+                aria-label={`Avaliação média de ${item.ratingAverage?.toFixed(1)} de 5 estrelas`}
+              >
+                {Array.from({ length: 5 }, (_, index) => (
+                  <span
+                    key={index}
+                    className={
+                      index < Math.round(item.ratingAverage ?? 0)
+                        ? "text-yellow-500"
+                        : "text-gray-300"
+                    }
+                  >
+                    ★
+                  </span>
+                ))}
+              </div>
+
+              <span className="text-sm text-muted-foreground">
+                {item.ratingAverage?.toFixed(1)} ({item.ratingCount} avaliações)
+              </span>
+            </div>
+          )}
 
           {item.product && (
             <p className="text-2xl font-bold tracking-tight text-foreground">
