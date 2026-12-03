@@ -33,6 +33,12 @@ export default function BibliotecaImagens() {
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
 
+  const [cor, setCor] = useState("");
+  const [genero, setGenero] = useState("");
+  const [faixaEtaria, setFaixaEtaria] = useState("");
+  const [carregandoAtributos, setCarregandoAtributos] = useState(false);
+  const [salvandoAtributos, setSalvandoAtributos] = useState(false);
+
   async function carregarImagens() {
     const resposta = await fetch("/api/admin/imagens", {
       cache: "no-store",
@@ -89,6 +95,55 @@ export default function BibliotecaImagens() {
     carregarDados();
   }, []);
 
+    useEffect(() => {
+    if (!produtoSelecionado) {
+      setCor("");
+      setGenero("");
+      setFaixaEtaria("");
+      return;
+    }
+
+    const controller = new AbortController();
+
+    async function carregarAtributos() {
+      try {
+        setCarregandoAtributos(true);
+
+        const resposta = await fetch(
+          `/api/admin/produtos/${produtoSelecionado}/atributos`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+          throw new Error(
+            dados.error || "Erro ao carregar atributos."
+          );
+        }
+
+        setCor(dados.color || "");
+        setGenero(dados.gender || "");
+        setFaixaEtaria(dados.age_group || "");
+      } catch (error) {
+        if (error instanceof Error && error.name !== "AbortError") {
+          setErro(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setCarregandoAtributos(false);
+        }
+      }
+    }
+
+    carregarAtributos();
+
+    return () => controller.abort();
+  }, [produtoSelecionado]);
+
   async function enviarImagem(
     angle: "FRENTE" | "LADO" | "COSTAS",
     file: File
@@ -137,6 +192,55 @@ export default function BibliotecaImagens() {
       );
     } finally {
       setEnviando("");
+    }
+  }
+
+    async function salvarAtributos() {
+    if (!produtoSelecionado) return;
+
+    setErro("");
+    setMensagem("");
+
+    if (!cor.trim() || !genero || !faixaEtaria) {
+      setErro("Preencha todos os atributos antes de salvar.");
+      return;
+    }
+
+    try {
+      setSalvandoAtributos(true);
+
+      const resposta = await fetch(
+        `/api/admin/produtos/${produtoSelecionado}/atributos`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            color: cor.trim(),
+            gender: genero,
+            age_group: faixaEtaria,
+          }),
+        }
+      );
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(
+          dados.error || "Não foi possível salvar os atributos."
+        );
+      }
+
+      setMensagem("Atributos do produto salvos com sucesso.");
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Erro ao salvar os atributos."
+      );
+    } finally {
+      setSalvandoAtributos(false);
     }
   }
 
@@ -305,6 +409,99 @@ export default function BibliotecaImagens() {
                 Formatos aceitos: JPG, PNG e WebP. Tamanho máximo: 5 MB por
                 imagem.
               </p>
+
+
+              <div className="space-y-5 rounded-lg border border-neutral-800 bg-neutral-900 p-5">
+                <div>
+                  <h3 className="font-semibold text-white">
+                    Atributos do produto
+                  </h3>
+                  <p className="mt-1 text-sm text-neutral-400">
+                    Informe os atributos utilizados no Google Merchant Center.
+                  </p>
+                </div>
+
+                {carregandoAtributos ? (
+                  <p className="text-sm text-neutral-400">
+                    Carregando atributos...
+                  </p>
+                ) : (
+                  <>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="produto-cor"
+                          className="block text-sm font-medium text-neutral-300"
+                        >
+                          Cor
+                        </label>
+                        <input
+                          id="produto-cor"
+                          type="text"
+                          value={cor}
+                          onChange={(event) => setCor(event.target.value)}
+                          placeholder="Ex.: Branco"
+                          maxLength={100}
+                          className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-4 py-3 text-sm text-white outline-none focus:border-neutral-400"
+                        />
+                      </div>
+
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="produto-genero"
+                          className="block text-sm font-medium text-neutral-300"
+                        >
+                          Gênero
+                        </label>
+                        <select
+                          id="produto-genero"
+                          value={genero}
+                          onChange={(event) => setGenero(event.target.value)}
+                          className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-4 py-3 text-sm text-white outline-none focus:border-neutral-400"
+                        >
+                          <option value="">Selecione...</option>
+                          <option value="female">Feminino</option>
+                          <option value="male">Masculino</option>
+                          <option value="unisex">Unissex</option>
+                        </select>
+                      </div>
+
+                      <div className="space-y-2">
+                        <label
+                          htmlFor="produto-faixa-etaria"
+                          className="block text-sm font-medium text-neutral-300"
+                        >
+                          Faixa etária
+                        </label>
+                        <select
+                          id="produto-faixa-etaria"
+                          value={faixaEtaria}
+                          onChange={(event) =>
+                            setFaixaEtaria(event.target.value)
+                          }
+                          className="w-full rounded-lg border border-neutral-700 bg-neutral-950 px-4 py-3 text-sm text-white outline-none focus:border-neutral-400"
+                        >
+                          <option value="">Selecione...</option>
+                          <option value="adult">Adulto</option>
+                          <option value="kids">Infantil</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => void salvarAtributos()}
+                      disabled={salvandoAtributos}
+                      className="rounded-lg bg-white px-5 py-3 text-sm font-semibold text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {salvandoAtributos
+                        ? "Salvando..."
+                        : "Salvar atributos"}
+                    </button>
+                  </>
+                )}
+              </div>
+
             </>
           )}
         </>
