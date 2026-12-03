@@ -116,18 +116,23 @@ export async function GET() {
           produto.description?.trim() ||
           `${produto.name} - Agape Streetwear. Confira os detalhes e compre online.`;
 
+        const cor = produto.metadata.color?.trim();
+        const genero = produto.metadata.gender?.trim();
+        const faixaEtaria = produto.metadata.age_group?.trim();
+
+        const generoValido = ["female", "male", "unisex"].includes(genero ?? "");
+        const faixaEtariaValida = ["adult", "kids"].includes(faixaEtaria ?? "");
+
+        if (!cor || !generoValido || !faixaEtariaValida) return "";
+
+        const atributosVestuário = `
+          ${elemento("color", cor)}
+          ${elemento("gender", genero)}
+          ${elemento("age_group", faixaEtaria)}`;
+
         return TAMANHOS.map((tamanho) => {
           const idVariante = `${produto.id}_${tamanho}`;
           const link = `${BASE_URL}/product/${encodeURIComponent(produto.id)}`;
-
-          const atributosVestuário =
-          produto.id === "prod_ViLkUDYqnj9Qvy"
-            ? `
-              ${elemento("color", "Branco")}
-              ${elemento("gender", "unisex")}
-              ${elemento("age_group", "adult")}`
-            : "";
-
           return `
     <item>
       ${elemento("id", idVariante)}
