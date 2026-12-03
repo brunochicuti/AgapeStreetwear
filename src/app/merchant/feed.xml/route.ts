@@ -120,6 +120,14 @@ export async function GET() {
           const idVariante = `${produto.id}_${tamanho}`;
           const link = `${BASE_URL}/product/${encodeURIComponent(produto.id)}`;
 
+          const atributosVestuário =
+          produto.id === "prod_ViLkUDYqnj9Qvy"
+            ? `
+              ${elemento("color", "Branco")}
+              ${elemento("gender", "unisex")}
+              ${elemento("age_group", "adult")}`
+            : "";
+
           return `
     <item>
       ${elemento("id", idVariante)}
@@ -134,6 +142,7 @@ export async function GET() {
       ${elemento("condition", "new")}
       ${elemento("brand", "Agape Streetwear")}
       ${elemento("size", tamanho)}
+      ${atributosVestuário}
     </item>`;
         }).join("");
       })
