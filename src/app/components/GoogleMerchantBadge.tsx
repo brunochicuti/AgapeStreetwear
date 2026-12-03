@@ -19,7 +19,7 @@ export default function GoogleMerchantBadge() {
     const startWidget = () => {
       googleWindow.merchantwidget?.start({
         merchant_id: 5922124875,
-        position: "BOTTOM_RIGHT",
+        position: "RIGHT_BOTTOM",
         region: "BR",
       });
     };
@@ -54,3 +54,4 @@ export default function GoogleMerchantBadge() {
 
   return null;
 }
+
