@@ -1470,20 +1470,26 @@ const aplicarRotacao = React.useCallback((valor: number) => {
               ))}
             </div>
 
-            {sizeChart && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSizeChartZoomed(false);
-                  setSizeChartOpen(true);
-                }}
-                className="text-xs font-semibold text-foreground underline underline-offset-4 transition-opacity hover:opacity-70"
-                aria-haspopup="dialog"
-                aria-expanded={sizeChartOpen}
-              >
-                Ver tabela de medidas
-              </button>
-            )}
+              {!selectedSize && (
+                <p className="text-xs text-muted-foreground">
+                  Escolha um tamanho para continuar.
+                </p>
+              )}
+
+              {sizeChart && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSizeChartZoomed(false);
+                    setSizeChartOpen(true);
+                  }}
+                  className="mt-1 text-xs font-semibold text-foreground underline underline-offset-4 transition-opacity hover:opacity-70"
+                  aria-haspopup="dialog"
+                  aria-expanded={sizeChartOpen}
+                >
+                  Ver tabela de medidas
+                </button>
+              )}
 
             {!selectedSize && (
               <p className="text-xs text-muted-foreground">
