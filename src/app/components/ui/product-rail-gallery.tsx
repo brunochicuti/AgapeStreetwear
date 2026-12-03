@@ -1490,12 +1490,6 @@ const aplicarRotacao = React.useCallback((valor: number) => {
                   Ver tabela de medidas
                 </button>
               )}
-
-            {!selectedSize && (
-              <p className="text-xs text-muted-foreground">
-                Escolha um tamanho para continuar.
-              </p>
-            )}
           </div>
 
             <div className="mt-6 flex flex-col gap-5">
