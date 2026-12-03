@@ -102,6 +102,7 @@ model OrderItem {
   size            String?
 
   order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  review ProductReview?
 
   @@index([orderId])
 }
@@ -216,4 +217,26 @@ model ProductImage {
 
   @@unique([stripeProductId, angle])
   @@index([stripeProductId])
+}
+
+enum ProductReviewStatus {
+  PENDENTE
+  APROVADA
+  REJEITADA
+}
+
+model ProductReview {
+  id              String              @id @default(cuid())
+  orderItemId     String              @unique
+  stripeProductId String
+  rating          Int
+  comment         String?
+  status          ProductReviewStatus @default(PENDENTE)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  moderatedAt     DateTime?
+
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([stripeProductId, status])
 }

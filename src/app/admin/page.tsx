@@ -64,11 +64,30 @@ type SolicitacaoPrivacidade = {
   } | null;
 };
 
+type AvaliacaoAdmin = {
+  id: string;
+  stripeProductId: string;
+  rating: number;
+  comment: string | null;
+  status: "PENDENTE" | "APROVADA" | "REJEITADA";
+  createdAt: string;
+  moderatedAt: string | null;
+  orderItem: {
+    name: string;
+    color: string | null;
+    size: string | null;
+    order: {
+      id: string;
+    };
+  };
+};
+
 type AbaAdmin =
   | "visao-geral"
   | "pedidos"
   | "produtos"
-  | "privacidade";
+  | "privacidade"
+  | "avaliacoes";
 
 
 const proximoStatus: Record<string, string> = {
@@ -121,10 +140,15 @@ export default function AdminPage() {
   const [abaAtiva, setAbaAtiva] =
   useState<AbaAdmin>("visao-geral");
 
-  const [buscaPedido, setBuscaPedido] = useState("");
-const [filtroEntrega, setFiltroEntrega] = useState("todos");
+  const [avaliacoes, setAvaliacoes] = useState<AvaliacaoAdmin[]>([]);
+  const [carregandoAvaliacoes, setCarregandoAvaliacoes] = useState(false);
+  const [erroAvaliacoes, setErroAvaliacoes] = useState("");
+  const [atualizandoAvaliacao, setAtualizandoAvaliacao] = useState<string | null>(null);
 
-const pedidosFiltrados = pedidos.filter((pedido) => {
+  const [buscaPedido, setBuscaPedido] = useState("");
+  const [filtroEntrega, setFiltroEntrega] = useState("todos");
+
+  const pedidosFiltrados = pedidos.filter((pedido) => {
   const termo = buscaPedido.trim().toLowerCase();
 
   const correspondeBusca =
@@ -200,6 +224,36 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
     }
   }, []);
 
+
+  const carregarAvaliacoes = useCallback(async () => {
+    try {
+      setErroAvaliacoes("");
+
+      const resposta = await fetch("/api/admin/avaliacoes", {
+        cache: "no-store",
+      });
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(
+          dados.error || "Não foi possível consultar as avaliações."
+        );
+      }
+
+      setAvaliacoes(dados.avaliacoes ?? []);
+    } catch (error) {
+      setErroAvaliacoes(
+        error instanceof Error
+          ? error.message
+          : "Erro ao consultar avaliações."
+      );
+    } finally {
+      setCarregandoAvaliacoes(false);
+    }
+  }, []);
+
+
   useEffect(() => {
     carregarPedidos();
   }, [carregarPedidos]);
@@ -207,6 +261,13 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
   useEffect(() => {
   carregarSolicitacoes();
 }, [carregarSolicitacoes]);
+
+useEffect(() => {
+  if (abaAtiva === "avaliacoes") {
+    setCarregandoAvaliacoes(true);
+    carregarAvaliacoes();
+  }
+}, [abaAtiva, carregarAvaliacoes]);
 
   async function atualizarStatus(pedido: Pedido) {
     const novoStatus = proximoStatus[pedido.fulfillmentStatus];
@@ -299,6 +360,57 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
       setResolvendoRevisao(null);
     }
   }
+
+
+  async function moderarAvaliacao(
+    avaliacao: AvaliacaoAdmin,
+    novoStatus: "APROVADA" | "REJEITADA"
+  ) {
+    const acao = novoStatus === "APROVADA" ? "aprovar" : "rejeitar";
+
+    if (
+      !window.confirm(
+        `Deseja ${acao} a avaliação de "${avaliacao.orderItem.name}"?`
+      )
+    ) {
+      return;
+    }
+
+    try {
+      setAtualizandoAvaliacao(avaliacao.id);
+      setErroAvaliacoes("");
+
+      const resposta = await fetch(
+        `/api/admin/avaliacoes/${encodeURIComponent(avaliacao.id)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: novoStatus }),
+        }
+      );
+
+      const dados = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(
+          dados.error || "Não foi possível moderar a avaliação."
+        );
+      }
+
+      await carregarAvaliacoes();
+    } catch (error) {
+      setErroAvaliacoes(
+        error instanceof Error
+          ? error.message
+          : "Erro ao moderar avaliação."
+      );
+    } finally {
+      setAtualizandoAvaliacao(null);
+    }
+  }
+
 
   async function atualizarSolicitacao(
     solicitacao: SolicitacaoPrivacidade,
@@ -446,6 +558,7 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
             { id: "visao-geral", nome: "Visão geral" },
             { id: "pedidos", nome: "Pedidos" },
             { id: "produtos", nome: "Produtos e imagens" },
+            { id: "avaliacoes", nome: "Avaliações" },
             { id: "privacidade", nome: "Privacidade" },
           ].map((aba) => (
             <button
@@ -787,6 +900,181 @@ const pedidosFiltrados = pedidos.filter((pedido) => {
           )}
         </section>
       )}
+
+
+        {abaAtiva === "avaliacoes" && (
+          <section className="mb-10 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  Avaliações de produtos
+                </h2>
+                <p className="mt-1 text-sm text-neutral-400">
+                  Revise as avaliações antes de publicá-las na loja.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCarregandoAvaliacoes(true);
+                  carregarAvaliacoes();
+                }}
+                className="rounded-lg border border-neutral-700 px-4 py-3 text-sm font-bold transition hover:bg-neutral-800"
+              >
+                Atualizar avaliações
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {[
+                {
+                  nome: "Pendentes",
+                  total: avaliacoes.filter((a) => a.status === "PENDENTE").length,
+                },
+                {
+                  nome: "Aprovadas",
+                  total: avaliacoes.filter((a) => a.status === "APROVADA").length,
+                },
+                {
+                  nome: "Rejeitadas",
+                  total: avaliacoes.filter((a) => a.status === "REJEITADA").length,
+                },
+              ].map((item) => (
+                <div
+                  key={item.nome}
+                  className="rounded-xl border border-neutral-800 bg-neutral-900 p-4"
+                >
+                  <p className="text-sm text-neutral-400">{item.nome}</p>
+                  <p className="mt-2 text-2xl font-black text-white">
+                    {item.total}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            {erroAvaliacoes && (
+              <div className="rounded-lg border border-red-900 bg-red-950 p-4 text-sm text-red-300">
+                {erroAvaliacoes}
+              </div>
+            )}
+
+            {carregandoAvaliacoes ? (
+              <p className="py-16 text-center text-neutral-400">
+                Carregando avaliações...
+              </p>
+            ) : avaliacoes.length === 0 ? (
+              <div className="rounded-xl border border-neutral-800 bg-neutral-900 p-10 text-center">
+                <p className="font-bold text-white">
+                  Nenhuma avaliação recebida.
+                </p>
+                <p className="mt-2 text-sm text-neutral-400">
+                  Quando os clientes avaliarem os produtos, elas aparecerão aqui.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {avaliacoes.map((avaliacao) => (
+                  <article
+                    key={avaliacao.id}
+                    className="rounded-xl border border-neutral-800 bg-neutral-900 p-5 sm:p-6"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-bold text-white">
+                          {avaliacao.orderItem.name}
+                        </h3>
+                        <p className="mt-1 text-xs text-neutral-500">
+                          Pedido: {avaliacao.orderItem.order.id}
+                        </p>
+                        {(avaliacao.orderItem.color || avaliacao.orderItem.size) && (
+                          <p className="mt-1 text-xs text-neutral-400">
+                            {[
+                              avaliacao.orderItem.color,
+                              avaliacao.orderItem.size,
+                            ]
+                              .filter(Boolean)
+                              .join(" • ")}
+                          </p>
+                        )}
+                      </div>
+
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                          avaliacao.status === "PENDENTE"
+                            ? "bg-yellow-950 text-yellow-300"
+                            : avaliacao.status === "APROVADA"
+                              ? "bg-green-950 text-green-300"
+                              : "bg-red-950 text-red-300"
+                        }`}
+                      >
+                        {avaliacao.status === "PENDENTE"
+                          ? "Pendente"
+                          : avaliacao.status === "APROVADA"
+                            ? "Aprovada"
+                            : "Rejeitada"}
+                      </span>
+                    </div>
+
+                    <div
+                      className="mt-4 text-xl tracking-widest text-yellow-400"
+                      aria-label={`${avaliacao.rating} de 5 estrelas`}
+                    >
+                      {"★".repeat(avaliacao.rating)}
+                      <span className="text-neutral-700">
+                        {"★".repeat(5 - avaliacao.rating)}
+                      </span>
+                    </div>
+
+                    {avaliacao.comment ? (
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-neutral-300">
+                        {avaliacao.comment}
+                      </p>
+                    ) : (
+                      <p className="mt-3 text-sm italic text-neutral-500">
+                        Avaliação sem comentário.
+                      </p>
+                    )}
+
+                    <p className="mt-4 text-xs text-neutral-500">
+                      Enviada em:{" "}
+                      {new Date(avaliacao.createdAt).toLocaleString("pt-BR")}
+                    </p>
+
+                    {avaliacao.status === "PENDENTE" && (
+                      <div className="mt-5 flex flex-wrap gap-3 border-t border-neutral-800 pt-5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            moderarAvaliacao(avaliacao, "APROVADA")
+                          }
+                          disabled={atualizandoAvaliacao !== null}
+                          className="rounded-lg bg-white px-5 py-3 text-sm font-black uppercase text-black transition hover:bg-neutral-300 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {atualizandoAvaliacao === avaliacao.id
+                            ? "Atualizando..."
+                            : "Aprovar"}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            moderarAvaliacao(avaliacao, "REJEITADA")
+                          }
+                          disabled={atualizandoAvaliacao !== null}
+                          className="rounded-lg border border-red-800 px-5 py-3 text-sm font-bold uppercase text-red-300 transition hover:bg-red-950 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          Rejeitar
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
 
 
         {abaAtiva === "produtos" && (
