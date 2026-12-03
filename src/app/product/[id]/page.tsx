@@ -1,23 +1,91 @@
+
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
 import { stripe } from "@/src/lib/stripe";
-import ProductImage from "../../components/ProductImage";
-import { formatPrice } from "@/src/lib/utils";
-import AddCart from "../../components/AddCart";
 import prisma from "@/src/lib/prisma";
+import ClothingRailHero from "../../components/ui/product-rail-gallery";
+import type { RailGarment } from "../../components/ui/product-rail-gallery";
+import type { ProductType } from "@/src/types/ProductType";
 
 export const instant = false;
 
 type ProductPageProps = {
-  params: Promise<{
-    id: string;
-  }>;
+  params: Promise<{ id: string }>;
 };
 
+function calcularEtiqueta(produto: {
+  metadata: Record<string, string>;
+  created: number;
+}) {
+  const manual = produto.metadata?.etiqueta?.trim();
+
+  if (manual) return manual.toUpperCase();
+
+  const dias = (Date.now() / 1000 - produto.created) / 86400;
+
+  if (dias <= 30) return "NOVO";
+
+  return undefined;
+}
+
+function otimizarUrlCloudinary(url?: string | null) {
+  if (!url) return undefined;
+
+  try {
+    const parsed = new URL(url);
+
+    if (
+      parsed.hostname !== "res.cloudinary.com" ||
+      !parsed.pathname.includes("/image/upload/")
+    ) {
+      return url;
+    }
+
+    if (parsed.pathname.includes("/image/upload/f_auto,q_auto/")) {
+      return url;
+    }
+
+    parsed.pathname = parsed.pathname.replace(
+      "/image/upload/",
+      "/image/upload/f_auto,q_auto/"
+    );
+
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
+function identificarTipo(nome: string): NonNullable<RailGarment["kind"]> {
+  const normalizado = nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
+
+  if (normalizado.includes("moletom")) return "hoodie";
+  if (normalizado.includes("jaqueta")) return "jacket";
+  if (normalizado.includes("casaco")) return "coat";
+
+  if (
+    normalizado.includes("tricot") ||
+    normalizado.includes("malha")
+  ) {
+    return "knit";
+  }
+
+  if (normalizado.includes("camisa social")) return "shirt";
+
+  return "tee";
+}
+
 export async function generateStaticParams() {
-  const { data } = await stripe.products.list({ active: true, limit: 100 });
+  const { data } = await stripe.products.list({
+    active: true,
+    limit: 100,
+  });
 
   return data.length > 0
     ? data.map((produto) => ({ id: produto.id }))
@@ -46,33 +114,49 @@ async function getProduct(id: string) {
     return null;
   }
 
-  const imagemCloudinary = await prisma.productImage.findUnique({
+  const imagens = await prisma.productImage.findMany({
     where: {
-      stripeProductId_angle: {
-        stripeProductId: produto.id,
-        angle: "FRENTE",
-      },
+      stripeProductId: produto.id,
     },
     select: {
+      angle: true,
       url: true,
     },
   });
+
+  const imagemFrente = imagens.find(
+    (imagem) => imagem.angle === "FRENTE"
+  )?.url;
+
+  const imagemPrincipal = imagemFrente || produto.images[0] || "";
+
+  const estoqueMetadata = produto.metadata?.estoque?.trim();
+
+  const estoque =
+    estoqueMetadata && !Number.isNaN(Number(estoqueMetadata))
+      ? Number(estoqueMetadata)
+      : null;
 
   return {
     id: produto.id,
     price: preco.unit_amount,
     name: produto.name,
-    image: produto.images[0],
-    seoImage: imagemCloudinary?.url || produto.images[0],
+    image: imagemPrincipal,
+    seoImage: imagemPrincipal,
     description: produto.description,
     currency: preco.currency,
+    color: produto.metadata?.color?.trim() || null,
+    etiqueta: calcularEtiqueta(produto),
+    estoque,
+    imagens,
   };
 }
 
-export async function generateMetadata(
-  { params }: ProductPageProps
-): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
   const { id } = await params;
+
   let product;
 
   try {
@@ -92,8 +176,11 @@ export async function generateMetadata(
   }
 
   const title = `${product.name} | Agape Streetwear`;
-  const description = product.description?.trim() ||
+
+  const description =
+    product.description?.trim() ||
     `Conheça ${product.name} na Agape Streetwear. Confira os detalhes e compre online.`;
+
   const canonical = `/product/${id}`;
 
   return {
@@ -107,7 +194,9 @@ export async function generateMetadata(
       url: canonical,
       siteName: "Agape Streetwear",
       locale: "pt_BR",
-      ...(product.seoImage ? { images: [{ url: product.seoImage, alt: product.name }] } : {}),
+      ...(product.seoImage
+        ? { images: [{ url: product.seoImage, alt: product.name }] }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -135,8 +224,6 @@ async function ProductContent({ params }: ProductPageProps) {
   }
 
   const productUrl = `https://agapestreetwear.com.br/product/${product.id}`;
-
-
 
   const structuredData = {
     "@context": "https://schema.org",
@@ -181,34 +268,61 @@ async function ProductContent({ params }: ProductPageProps) {
       : {}),
   };
 
-
-
   const jsonLd = JSON.stringify(structuredData).replace(/</g, "\\u003c");
 
+  const productData: ProductType = {
+    id: product.id,
+    price: product.price,
+    name: product.name,
+    image: otimizarUrlCloudinary(product.image) || "",
+    description: product.description,
+    currency: product.currency,
+    etiqueta: product.etiqueta,
+    estoque: product.estoque,
+    color: product.color,
+  };
+
+  const buscarImagem = (angle: "FRENTE" | "LADO" | "COSTAS") =>
+    product.imagens.find((imagem) => imagem.angle === angle)?.url;
+
+  const item: RailGarment = {
+    id: product.id,
+    name: product.name,
+    description:
+      product.description || "Peça exclusiva da Agape Streetwear.",
+    kind: identificarTipo(product.name),
+    color: "#EFEBE2",
+    tag: product.etiqueta,
+    image: otimizarUrlCloudinary(
+      buscarImagem("FRENTE") || product.image
+    ),
+    backImage: otimizarUrlCloudinary(buscarImagem("COSTAS")),
+    sideImage: otimizarUrlCloudinary(buscarImagem("LADO")),
+    product: productData,
+  };
+
   return (
-    <div className="flex flex-col md:flex-row items-center max-w-7xl mx-auto gap-8 p-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
-      <ProductImage product={product} />
 
-      <div className="flex flex-col">
-        <div className="pb-4">
-          <h1 className="text-2xl font-bold text-white">{product.name}</h1>
-
-          <h2 className="text-xl text-white font-bold">
-            {formatPrice(product.price)}
-          </h2>
-        </div>
-
-        <div className="pb-4">
-          <p className="text-sm text-gray-300">{product.description}</p>
-        </div>
-
-        <AddCart product={product} />
+      <div
+        data-rail-demo
+        className="relative flex min-h-svh w-full items-center justify-center overflow-hidden bg-[#F5F1E8] text-foreground"
+      >
+        <ClothingRailHero
+          items={[item]}
+          initialOpenId={product.id}
+          hanger="none"
+          autoplay={false}
+          eyebrow="STREETWEAR • MODA URBANA"
+          heading="Agape Streetwear"
+          caption="Conheça nossa coleção de roupas streetwear e peças com identidade própria."
+        />
       </div>
-    </div>
+    </>
   );
 }
 
@@ -216,7 +330,7 @@ export default function ProductPage({ params }: ProductPageProps) {
   return (
     <Suspense
       fallback={
-        <div className="max-w-7xl mx-auto p-10 text-white">
+        <div className="flex min-h-svh items-center justify-center bg-[#F5F1E8] text-black">
           Carregando produto...
         </div>
       }

@@ -61,6 +61,7 @@ export interface ClothingRailHeroProps extends React.ComponentProps<"section"> {
   hanger?: "wood" | "matte" | "none";
   labels?: ClothingRailHeroLabels;
   onOpenChange?: (index: number | null) => void;
+  initialOpenId?: string;
 }
 
 /** Cor da etiqueta conforme o texto. */
@@ -573,6 +574,7 @@ function footprint(h: number, angle: number, sideW = 0.4) {
 
 export function ClothingRailHero({
   items,
+  initialOpenId,
   eyebrow,
   heading,
   caption,
@@ -845,6 +847,23 @@ export function ClothingRailHero({
     setOpenIndex(null);
     onOpenChange?.(null);
   }, [onOpenChange]);
+
+  const initialOpenHandled = React.useRef<string | null>(null);
+
+React.useEffect(() => {
+  if (
+    !initialOpenId ||
+    openIndex !== null ||
+    initialOpenHandled.current === initialOpenId
+  ) return;
+
+  const index = items.findIndex((item) => item.id === initialOpenId);
+
+  if (index < 0) return;
+
+  initialOpenHandled.current = initialOpenId;
+  open(index);
+}, [initialOpenId, items, openIndex, open]);
 
   function nearest(clientX: number, clientY: number) {
     const stage = stageRef.current;
