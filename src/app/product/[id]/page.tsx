@@ -124,19 +124,6 @@ async function getProduct(id: string) {
     },
   });
 
-    const avaliacao = await prisma.productReview.aggregate({
-    where: {
-      stripeProductId: produto.id,
-      status: "APROVADA",
-    },
-    _avg: {
-      rating: true,
-    },
-    _count: {
-      _all: true,
-    },
-  });
-
   const imagemFrente = imagens.find(
     (imagem) => imagem.angle === "FRENTE"
   )?.url;
@@ -161,8 +148,6 @@ async function getProduct(id: string) {
     color: produto.metadata?.color?.trim() || null,
     etiqueta: calcularEtiqueta(produto),
     estoque,
-    ratingAverage: avaliacao._avg.rating ?? 0,
-    ratingCount: avaliacao._count._all,
     imagens,
   };
 }
@@ -238,6 +223,19 @@ async function ProductContent({ params }: ProductPageProps) {
     notFound();
   }
 
+  const avaliacao = await prisma.productReview.aggregate({
+  where: {
+    stripeProductId: product.id,
+    status: "APROVADA",
+  },
+  _avg: {
+    rating: true,
+  },
+  _count: {
+    _all: true,
+  },
+});
+
   const productUrl = `https://agapestreetwear.com.br/product/${product.id}`;
 
   const structuredData = {
@@ -303,8 +301,8 @@ async function ProductContent({ params }: ProductPageProps) {
   const item: RailGarment = {
     id: product.id,
     name: product.name,
-    ratingAverage: product.ratingAverage,
-    ratingCount: product.ratingCount,
+    ratingAverage: avaliacao._avg.rating ?? 0,
+    ratingCount: avaliacao._count._all,
     description:
       product.description || "Peça exclusiva da Agape Streetwear.",
     kind: identificarTipo(product.name),
