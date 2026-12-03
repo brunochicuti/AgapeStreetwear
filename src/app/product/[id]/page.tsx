@@ -1,115 +1,3 @@
-// import { Suspense } from "react";
-// import { connection } from "next/server";
-// import Stripe from "stripe";
-// import ProductImage from "../../components/ProductImage";
-// import { formatPrice } from "@/src/lib/utils";
-// import AddCart from "../../components/AddCart";
-
-// export const instant = false;
-
-// import type { Metadata } from "next";
-
-// export const metadata: Metadata = {
-//   title: "Produto | agapeStreetwear",
-// };
-
-// type ProductPageProps = {
-//   params: Promise<{
-//     id: string;
-//   }>;
-// };
-
-// async function getProduct(id: string) {
-//   const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-//     apiVersion: "2026-09-30.endive",
-//   });
-
-//   const produto = await stripe.products.retrieve(id);
-
-//   const price = await stripe.prices.list({
-//     product: produto.id,
-//     active: true,
-//     limit: 1,
-//   });
-
-//   const preco = price.data[0];
-
-//   if (!preco) {
-//     throw new Error("Preço não encontrado para este produto.");
-//   }
-
-//   return {
-//     id: produto.id,
-//     price: preco.unit_amount,
-//     name: produto.name,
-//     image: produto.images[0],
-//     description: produto.description,
-//     currency: preco.currency,
-//   };
-// }
-
-// async function ProductContent({ params }: ProductPageProps) {
-
-//   const { id } = await params;
-//   const product = await getProduct(id);
-
-//   return (
-//     <div className="flex flex-col md:flex-row items-center max-w-7xl mx-auto gap-8 p-10">
-//       <ProductImage product={product} />
-
-//       <div className="flex flex-col">
-//         <div className="pb-4">
-//           <h1 className="text-2xl font-bold text-white">
-//             {product.name}
-//           </h1>
-
-//           <h2 className="text-xl text-white font-bold">
-//             {formatPrice(product.price)}
-//           </h2>
-//         </div>
-
-//         <div className="pb-4">
-//           <p className="text-sm text-gray-300">
-//             {product.description}
-//           </p>
-//         </div>
-
-//         <AddCart product={product} />
-//       </div>
-//     </div>
-//   );
-// }
-
-// async function DynamicMarker() {
-//   return (
-//     <Suspense>
-//       <Connection />
-//     </Suspense>
-//   );
-// }
-
-// async function Connection() {
-//   await connection();
-//   return null;
-// }
-
-// export default function ProductPage({ params }: ProductPageProps) {
-//   return (
-//     <>
-//       <DynamicMarker />
-
-//       <Suspense
-//         fallback={
-//           <div className="max-w-7xl mx-auto p-10 text-white">
-//             Carregando produto...
-//           </div>
-//         }
-//       >
-//         <ProductContent params={params} />
-//       </Suspense>
-//     </>
-//   );
-// }
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
@@ -118,6 +6,7 @@ import { stripe } from "@/src/lib/stripe";
 import ProductImage from "../../components/ProductImage";
 import { formatPrice } from "@/src/lib/utils";
 import AddCart from "../../components/AddCart";
+import prisma from "@/src/lib/prisma";
 
 export const instant = false;
 
@@ -157,12 +46,24 @@ async function getProduct(id: string) {
     return null;
   }
 
+  const imagemCloudinary = await prisma.productImage.findUnique({
+    where: {
+      stripeProductId_angle: {
+        stripeProductId: produto.id,
+        angle: "FRENTE",
+      },
+    },
+    select: {
+      url: true,
+    },
+  });
 
   return {
     id: produto.id,
     price: preco.unit_amount,
     name: produto.name,
     image: produto.images[0],
+    seoImage: imagemCloudinary?.url || produto.images[0],
     description: produto.description,
     currency: preco.currency,
   };
@@ -206,13 +107,13 @@ export async function generateMetadata(
       url: canonical,
       siteName: "Agape Streetwear",
       locale: "pt_BR",
-      ...(product.image ? { images: [{ url: product.image, alt: product.name }] } : {}),
+      ...(product.seoImage ? { images: [{ url: product.seoImage, alt: product.name }] } : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      ...(product.image ? { images: [product.image] } : {}),
+      ...(product.seoImage ? { images: [product.seoImage] } : {}),
     },
     robots: { index: true, follow: true },
   };
@@ -249,7 +150,7 @@ async function ProductContent({ params }: ProductPageProps) {
       "@type": "Brand",
       name: "Agape Streetwear",
     },
-    ...(product.image ? { image: [product.image] } : {}),
+    ...(product.seoImage ? { image: [product.seoImage] } : {}),
     ...(product.price !== null
       ? {
           offers: {
