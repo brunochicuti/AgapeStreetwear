@@ -235,6 +235,8 @@ async function ProductContent({ params }: ProductPageProps) {
 
   const productUrl = `https://agapestreetwear.com.br/product/${product.id}`;
 
+
+
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -243,6 +245,10 @@ async function ProductContent({ params }: ProductPageProps) {
       product.description?.trim() ||
       `Conheça ${product.name} na Agape Streetwear.`,
     sku: product.id,
+    brand: {
+      "@type": "Brand",
+      name: "Agape Streetwear",
+    },
     ...(product.image ? { image: [product.image] } : {}),
     ...(product.price !== null
       ? {
@@ -258,10 +264,23 @@ async function ProductContent({ params }: ProductPageProps) {
               url: "https://agapestreetwear.com.br",
             },
             availability: "https://schema.org/InStock",
+            hasMerchantReturnPolicy: {
+              "@type": "MerchantReturnPolicy",
+              applicableCountry: "BR",
+              returnPolicyCategory:
+                "https://schema.org/MerchantReturnFiniteReturnWindow",
+              merchantReturnDays: 7,
+              returnMethod: "https://schema.org/ReturnByMail",
+              returnFees: "https://schema.org/FreeReturn",
+              merchantReturnLink:
+                "https://agapestreetwear.com.br/politica-de-devolucao",
+            },
           },
         }
       : {}),
   };
+
+
 
   const jsonLd = JSON.stringify(structuredData).replace(/</g, "\\u003c");
 
