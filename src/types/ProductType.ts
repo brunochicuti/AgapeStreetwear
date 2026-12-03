@@ -10,4 +10,6 @@ export type ProductType = {
     estoque?: number | null;
     color?: string | null;
     size?: string | null;
+    ratingAverage?: number;
+    ratingCount?: number;
 };

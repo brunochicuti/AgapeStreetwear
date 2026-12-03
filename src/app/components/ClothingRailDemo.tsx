@@ -70,6 +70,8 @@ export default function ClothingRailHeroDemo({
       {
         id: product.id,
         name: product.name,
+        ratingAverage: product.ratingAverage,
+        ratingCount: product.ratingCount,
         description:
           product.description ||
           "Peça exclusiva da Agape Streetwear.",

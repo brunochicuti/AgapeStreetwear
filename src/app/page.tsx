@@ -54,8 +54,33 @@ async function getProducts(): Promise<ProductType[]> {
   return formatedProducts;
 }
 
-export default async function Home() {
-  const products = await getProducts();
+    export default async function Home() {
+      const productsBase = await getProducts();
+
+    const avaliacoes = await prisma.productReview.groupBy({
+      by: ["stripeProductId"],
+      where: {
+        status: "APROVADA",
+      },
+      _avg: {
+        rating: true,
+      },
+      _count: {
+        _all: true,
+      },
+    });
+
+    const products = productsBase.map((product) => {
+      const avaliacao = avaliacoes.find(
+        (item) => item.stripeProductId === product.id
+      );
+
+      return {
+        ...product,
+        ratingAverage: avaliacao?._avg.rating ?? 0,
+        ratingCount: avaliacao?._count._all ?? 0,
+      };
+    });
 
   const images = await prisma.productImage.findMany({
     select: {
