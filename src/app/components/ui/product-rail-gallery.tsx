@@ -8,6 +8,7 @@ import { useCartStore } from "@/src/store";
 import type { ProductType } from "@/src/types/ProductType";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
+import { formatPrice } from "@/src/lib/utils";
 
 export type GarmentKind = "tee" | "knit" | "hoodie" | "shirt" | "jacket" | "coat";
 
@@ -1156,6 +1157,21 @@ function Detail({ uid, item, index, total, hanger, labels, reduced, source, onLi
   const [shown, setShown] = React.useState(false);
   const [quantity, setQuantity] = React.useState(1);
   const [selectedSize, setSelectedSize] = React.useState<string | null>(null);
+  const [descriptionExpanded, setDescriptionExpanded] = React.useState(false);
+
+  const [sizeChartOpen, setSizeChartOpen] = React.useState(false);
+  const [sizeChartZoomed, setSizeChartZoomed] = React.useState(false);
+
+  const normalizedProductName = item.name.toLowerCase();
+
+  const sizeChart = normalizedProductName.includes("cropped")
+    ? "/images/tabela-cropped.png"
+    : normalizedProductName.includes("oversized")
+      ? "/images/tabela-oversized.png"
+      : null;
+
+  const description = item.product?.description ?? item.description;
+  const hasLongDescription = (description?.length ?? 0) > 150;
   // Produtos são produzidos sob encomenda, sem limite de estoque físico.
   const maxQtd = Infinity;
   const semEstoque = false;
@@ -1383,8 +1399,40 @@ const aplicarRotacao = React.useCallback((valor: number) => {
         {stage}
         <div className={`flex flex-col gap-4 text-center transition-[opacity,transform] delay-150 duration-500 motion-reduce:transition-none md:text-left ${shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
           <p className="font-mono text-[11px] tracking-[0.2em] text-muted-foreground">{String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}</p>
-          <h3 id={titleId} className="text-2xl font-medium tracking-tight sm:text-3xl">{item.name}</h3>
-          {item.description && <p className="text-sm leading-relaxed text-muted-foreground">{item.description}</p>}
+          <h3
+            id={titleId}
+            className="text-2xl font-medium tracking-tight sm:text-3xl"
+          >
+            {item.name}
+          </h3>
+
+          {item.product && (
+            <p className="text-2xl font-bold tracking-tight text-foreground">
+              {formatPrice(item.product.price)}
+            </p>
+          )}
+
+          {description && (
+            <div className="space-y-1">
+              <p
+                className={`text-sm leading-relaxed text-muted-foreground ${
+                  hasLongDescription && !descriptionExpanded ? "line-clamp-3" : ""
+                }`}
+              >
+                {description}
+              </p>
+
+              {hasLongDescription && (
+                <button
+                  type="button"
+                  onClick={() => setDescriptionExpanded((expanded) => !expanded)}
+                  className="text-xs font-semibold text-foreground underline underline-offset-4 hover:opacity-70"
+                >
+                  {descriptionExpanded ? "Ver menos" : "Ver mais"}
+                </button>
+              )}
+            </div>
+          )}
           {item.details && item.details.length > 0 && (
             <ul className="flex flex-wrap justify-center gap-2 md:justify-start">
               {item.details.map((detail) => <li key={detail} className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">{detail}</li>)}
@@ -1421,6 +1469,21 @@ const aplicarRotacao = React.useCallback((valor: number) => {
                 </button>
               ))}
             </div>
+
+            {sizeChart && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSizeChartZoomed(false);
+                  setSizeChartOpen(true);
+                }}
+                className="text-xs font-semibold text-foreground underline underline-offset-4 transition-opacity hover:opacity-70"
+                aria-haspopup="dialog"
+                aria-expanded={sizeChartOpen}
+              >
+                Ver tabela de medidas
+              </button>
+            )}
 
             {!selectedSize && (
               <p className="text-xs text-muted-foreground">
@@ -1485,6 +1548,72 @@ const aplicarRotacao = React.useCallback((valor: number) => {
 
         </div>
       </div>
+            {sizeChartOpen && sizeChart && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tabela de medidas"
+          onClick={() => {
+            setSizeChartOpen(false);
+            setSizeChartZoomed(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              setSizeChartOpen(false);
+              setSizeChartZoomed(false);
+            }
+          }}
+        >
+          <div
+            className="flex max-h-[90dvh] w-full max-w-3xl flex-col gap-4 rounded-xl bg-[#F5F1E8] p-4 shadow-2xl md:p-6"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4">
+              <h4 className="text-base font-semibold text-foreground">
+                Tabela de medidas
+              </h4>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSizeChartOpen(false);
+                  setSizeChartZoomed(false);
+                }}
+                aria-label="Fechar tabela de medidas"
+                className="flex h-9 w-9 items-center justify-center rounded-full text-xl text-foreground transition hover:bg-black/10"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="max-h-[72dvh] w-full overflow-auto">
+              <button
+                type="button"
+                onClick={() => setSizeChartZoomed((zoomed) => !zoomed)}
+                aria-label={sizeChartZoomed ? "Reduzir imagem" : "Ampliar imagem"}
+                className="block w-full cursor-zoom-in"
+              >
+                <img
+                  src={sizeChart}
+                  alt={`Tabela de medidas para ${item.name}`}
+                  className="mx-auto h-auto object-contain transition-all duration-200"
+                  style={{
+                    width: sizeChartZoomed ? "140%" : "100%",
+                    maxWidth: "none",
+                  }}
+                />
+              </button>
+            </div>
+
+            <p className="text-center text-xs text-muted-foreground">
+              Clique na imagem para ampliar ou reduzir.
+            </p>
+          </div>
+        </div>
+      )}
     </div>,
     document.body,
   );
