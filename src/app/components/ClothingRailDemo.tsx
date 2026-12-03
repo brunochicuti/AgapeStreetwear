@@ -76,21 +76,47 @@ export default function ClothingRailHeroDemo({
         kind: identificarTipo(product.name),
         color: "#EFEBE2",
         tag: product.etiqueta ?? undefined,
-        image: imagemFrente,
-        backImage:
+        image: otimizarUrlCloudinary(imagemFrente),
+        backImage: otimizarUrlCloudinary(
           buscarImagem("COSTAS") ||
-          (camisaLegada
-            ? "/images/camiseta_cabide_costas.png"
-            : undefined),
-        sideImage:
+            (camisaLegada ? "/images/camiseta_cabide_costas.png" : undefined)
+        ),
+        sideImage: otimizarUrlCloudinary(
           buscarImagem("LADO") ||
-          (camisaLegada
-            ? "/images/camiseta_cabide_lado.png"
-            : undefined),
+            (camisaLegada ? "/images/camiseta_cabide_lado.png" : undefined)
+        ),
         product,
       },
     ];
   });
+
+  function otimizarUrlCloudinary(url?: string): string | undefined {
+  if (!url) return undefined;
+
+  try {
+    const parsed = new URL(url);
+
+    if (
+      parsed.hostname !== "res.cloudinary.com" ||
+      !parsed.pathname.includes("/image/upload/")
+    ) {
+      return url;
+    }
+
+    if (parsed.pathname.includes("/image/upload/f_auto,q_auto/")) {
+      return url;
+    }
+
+    parsed.pathname = parsed.pathname.replace(
+      "/image/upload/",
+      "/image/upload/f_auto,q_auto/"
+    );
+
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
 
   return (
     <div
