@@ -68,6 +68,129 @@ function montarEmail(
 
   const mensagem = mensagens[evento];
 
+
+  if (evento === "order_delivered") {
+    return {
+      assunto: "Seu pedido chegou! Conte como foi sua experiencia | Agape",
+      html: `
+        <div style="margin:0;padding:35px 12px;background:#eeeeee;font-family:Arial,Helvetica,sans-serif;">
+          <div style="display:none;font-size:1px;color:#eeeeee;max-height:0;overflow:hidden;">
+            Seu pedido chegou. Agora queremos ouvir sua opiniao!
+          </div>
+
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-collapse:collapse;">
+            <tr>
+              <td style="background:#080808;padding:30px 20px;text-align:center;">
+                <img src="https://agapestreetwear.com.br/logo_agape.png"
+                  alt="Agape Streetwear" width="165"
+                  style="display:block;width:165px;max-width:100%;height:auto;margin:0 auto;" />
+              </td>
+            </tr>
+
+            <tr>
+              <td style="background:#b91c1c;padding:12px 20px;text-align:center;color:#ffffff;font-size:11px;font-weight:bold;letter-spacing:3px;">
+                PEDIDO ENTREGUE
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:38px 30px 20px;text-align:center;">
+                <p style="margin:0 0 12px;color:#b91c1c;font-size:12px;font-weight:bold;letter-spacing:2px;">
+                  AGORA E COM VOCE
+                </p>
+
+                <h1 style="margin:0;color:#111111;font-size:30px;line-height:1.2;font-weight:900;">
+                  ${escaparHtml(nome)}, seu pedido chegou!
+                </h1>
+
+                <p style="margin:18px 0 0;color:#555555;font-size:15px;line-height:1.7;">
+                  Esperamos que voce esteja curtindo sua compra.
+                  Sua opiniao e muito importante para a Agape Streetwear.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:15px 25px 25px;text-align:center;">
+                <div style="background:#111111;padding:25px 15px;">
+                  <p style="margin:0;color:#ffffff;font-size:18px;font-weight:bold;">
+                    Conta pra gente: o que achou?
+                  </p>
+
+                  <p style="margin:15px 0;color:#f5c542;font-size:32px;letter-spacing:5px;">
+                    &#9733; &#9733; &#9733; &#9733; &#9733;
+                  </p>
+
+                  <p style="margin:0;color:#cccccc;font-size:13px;line-height:1.6;">
+                    Avalie os produtos que voce comprou.
+                    Leva apenas alguns minutos!
+                  </p>
+                </div>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:5px 30px 30px;text-align:center;">
+                <a href="${link}"
+                  style="display:inline-block;background:#b91c1c;color:#ffffff;text-decoration:none;padding:17px 28px;font-size:13px;font-weight:bold;letter-spacing:1px;">
+                  AVALIAR PRODUTO
+                </a>
+
+                <p style="margin:17px 0 0;color:#777777;font-size:12px;line-height:1.6;">
+                  Na pagina do seu pedido, voce pode avaliar cada produto individualmente.
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="padding:25px 30px;background:#f5f5f5;">
+                <h3 style="margin:0 0 15px;color:#111111;font-size:16px;">
+                  SEU PEDIDO
+                </h3>
+
+                <div style="border-top:1px solid #dddddd;padding-top:10px;">
+                  ${produtosHtml}
+                </div>
+
+                <p style="margin:18px 0 0;color:#111111;font-size:14px;">
+                  <strong>Valor do pedido:</strong> ${valor}
+                </p>
+              </td>
+            </tr>
+
+            <tr>
+              <td style="background:#080808;padding:28px 25px;text-align:center;">
+                <p style="margin:0;color:#ffffff;font-size:15px;font-weight:bold;">
+                  AGAPE STREETWEAR
+                </p>
+
+                <p style="margin:10px 0;color:#aaaaaa;font-size:12px;line-height:1.7;">
+                  Obrigado por fazer parte da nossa historia.
+                  Esperamos ver voce novamente!
+                </p>
+
+                <p style="margin:15px 0 0;font-size:12px;">
+                  <a href="mailto:suporte@in.agapestreetwear.com.br"
+                    style="color:#ffffff;text-decoration:none;">
+                    suporte@in.agapestreetwear.com.br
+                  </a>
+                </p>
+
+                <p style="margin:10px 0 0;font-size:12px;">
+                  <a href="https://wa.me/5567981617997"
+                    style="color:#ffffff;text-decoration:none;">
+                    WhatsApp: (67) 98161-7997
+                  </a>
+                </p>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `,
+    };
+  }
+
+
   return {
     assunto: mensagem.assunto,
     html: `
