@@ -49,6 +49,14 @@ export async function GET() {
             image: true,
             color: true,
             size: true,
+            review: {
+              select: {
+                id: true,
+                rating: true,
+                status: true,
+                comment: true,
+              },
+            },
           },
         },
         statusHistory: {
@@ -116,6 +124,14 @@ export async function GET() {
             image: item.image,
             color: item.color,
             size: item.size,
+            review: item.review
+            ? {
+                id: item.review.id,
+                rating: item.review.rating,
+                status: item.review.status,
+                comment: item.review.comment,
+              }
+            : null,
         })),
         })),
       },
