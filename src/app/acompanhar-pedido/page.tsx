@@ -15,6 +15,12 @@ type Produto = {
   image: string | null;
   color: string | null;
   size: string | null;
+  review?: {
+    id: string;
+    rating: number;
+    status: "PENDENTE" | "APROVADA" | "REJEITADA";
+    comment: string | null;
+  } | null;
 };
 type EventoStatus = {
   fromStatus: string | null;
@@ -137,61 +143,191 @@ function HistoricoPedido({
   );
 }
 
+
 function ListaProdutos({
   produtos,
   moeda,
+  permitirAvaliacao = false,
 }: {
   produtos: Produto[];
   moeda: string;
+  permitirAvaliacao?: boolean;
 }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {produtos.map((produto) => (
-        <div key={produto.id} className="flex items-center gap-4">
-          {produto.image ? (
-            <Image
-            src={produto.image}
-            alt={produto.name}
-            width={64}
-            height={80}
-            unoptimized
-            className="h-20 w-16 rounded-lg bg-gray-100 object-cover"
-            />
-          ) : (
-            <div className="h-20 w-16 rounded-lg bg-gray-100" />
-          )}
-
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold">{produto.name}</p>
-
-            {produto.color && (
-              <p className="mt-1 text-xs text-gray-500">
-                Cor: {produto.color}
-              </p>
+        <div key={produto.id} className="border-b border-gray-100 pb-6 last:border-0">
+          <div className="flex items-center gap-4">
+            {produto.image ? (
+              <Image
+                src={produto.image}
+                alt={produto.name}
+                width={64}
+                height={80}
+                unoptimized
+                className="h-20 w-16 rounded-lg bg-gray-100 object-cover"
+              />
+            ) : (
+              <div className="h-20 w-16 rounded-lg bg-gray-100" />
             )}
 
-            {produto.size && (
-              <p className="mt-1 text-xs text-gray-500">
-                Tamanho: {produto.size}
-              </p>
-            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">{produto.name}</p>
 
-            <p className="mt-1 text-xs text-gray-500">
-              Quantidade: {produto.quantity}
+              {produto.color && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Cor: {produto.color}
+                </p>
+              )}
+
+              {produto.size && (
+                <p className="mt-1 text-xs text-gray-500">
+                  Tamanho: {produto.size}
+                </p>
+              )}
+
+              <p className="mt-1 text-xs text-gray-500">
+                Quantidade: {produto.quantity}
+              </p>
+            </div>
+
+            <p className="whitespace-nowrap text-sm font-semibold">
+              {formatarPreco(
+                (produto.price * produto.quantity) / 100,
+                moeda
+              )}
             </p>
           </div>
 
-          <p className="whitespace-nowrap text-sm font-semibold">
-            {formatarPreco(
-              (produto.price * produto.quantity) / 100,
-              moeda
-            )}
-          </p>
+          {permitirAvaliacao && (
+            <FormularioAvaliacao produto={produto} />
+          )}
         </div>
       ))}
     </div>
   );
 }
+
+function FormularioAvaliacao({ produto }: { produto: Produto }) {
+  const [nota, setNota] = useState(5);
+  const [comentario, setComentario] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+  const [review, setReview] = useState(produto.review ?? null);
+
+  async function enviarAvaliacao(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErro("");
+    setEnviando(true);
+
+    try {
+      const resposta = await fetch("/api/avaliacoes", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderItemId: produto.id,
+          rating: nota,
+          comment: comentario.trim(),
+        }),
+      });
+
+      const resultado = await resposta.json();
+
+      if (!resposta.ok) {
+        throw new Error(
+          resultado.error || "Não foi possível enviar sua avaliação."
+        );
+      }
+
+      setReview({
+        id: resultado.review?.id ?? "enviada",
+        rating: nota,
+        status: "PENDENTE",
+        comment: comentario.trim() || null,
+      });
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Erro ao enviar avaliação."
+      );
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  if (review) {
+    const mensagens = {
+      PENDENTE: "Sua avaliação está aguardando aprovação.",
+      APROVADA: "Sua avaliação foi aprovada.",
+      REJEITADA: "Sua avaliação não foi aprovada.",
+    };
+
+    return (
+      <div className="mt-5 rounded-xl bg-gray-50 p-4">
+        <p className="text-sm font-bold">Sua avaliação</p>
+        <p className="mt-1 text-lg text-yellow-500">
+          {"★".repeat(review.rating)}
+          <span className="text-gray-300">
+            {"★".repeat(5 - review.rating)}
+          </span>
+        </p>
+        <p className="mt-2 text-xs text-gray-600">
+          {mensagens[review.status]}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={enviarAvaliacao}
+      className="mt-5 rounded-xl border border-gray-200 p-4"
+    >
+      <p className="text-sm font-bold">Avalie este produto</p>
+
+      <div className="mt-3 flex gap-2">
+        {[1, 2, 3, 4, 5].map((estrela) => (
+          <button
+            key={estrela}
+            type="button"
+            aria-label={`${estrela} estrelas`}
+            onClick={() => setNota(estrela)}
+            className={`text-3xl transition ${
+              estrela <= nota ? "text-yellow-500" : "text-gray-300"
+            }`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+
+      <textarea
+        value={comentario}
+        onChange={(event) => setComentario(event.target.value)}
+        maxLength={1000}
+        rows={3}
+        placeholder="Conte como foi sua experiência (opcional)"
+        className="mt-3 w-full rounded-lg border border-gray-200 p-3 text-sm outline-none focus:border-black"
+      />
+
+      {erro && (
+        <p className="mt-2 text-sm text-red-600">{erro}</p>
+      )}
+
+      <button
+        type="submit"
+        disabled={enviando}
+        className="mt-3 rounded-lg bg-black px-5 py-3 text-xs font-bold uppercase text-white transition hover:bg-gray-800 disabled:opacity-50"
+      >
+        {enviando ? "Enviando..." : "Enviar avaliação"}
+      </button>
+    </form>
+  );
+}
+  
 
 function ResumoPedido({ pedido }: { pedido: Pedido }) {
   return (
@@ -434,10 +570,14 @@ export default function AcompanharPedidoPage() {
                     Produtos
                   </h2>
 
-                  <ListaProdutos
-                    produtos={item.products}
-                    moeda={item.currency}
-                  />
+                <ListaProdutos
+                  produtos={item.products}
+                  moeda={item.currency}
+                  permitirAvaliacao={
+                    item.status === "paid" &&
+                    item.fulfillmentStatus === "delivered"
+                  }
+                />
                 </section>
 
                 <ResumoPedido pedido={item} />
