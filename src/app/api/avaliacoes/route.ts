@@ -286,7 +286,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         success: true,
-        message: "Avaliação enviada e aguardando aprovação.",
+        message: "Avaliação publicada com sucesso!",
         review,
       },
       { status: 201 }
