@@ -242,6 +242,10 @@ const [avaliacao, avaliacoes] = await Promise.all([
     where: {
       stripeProductId: product.id,
       status: "APROVADA",
+      OR: [
+        { comment: { not: null } },
+        { images: { some: {} } },
+      ],
     },
     select: {
       id: true,
