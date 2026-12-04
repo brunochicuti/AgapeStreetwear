@@ -268,24 +268,98 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
     }
   }
 
-    function adicionarImagens(arquivos: FileList | null) {
+  async function adicionarImagens(arquivos: FileList | null) {
     if (!arquivos) return;
 
     const selecionadas = Array.from(arquivos);
-    const novas = [...imagens, ...selecionadas];
 
-    if (novas.length > 3) {
+    if (imagens.length + selecionadas.length > 3) {
       setErro("Você pode enviar no máximo 3 fotos.");
       return;
     }
 
-    if (novas.some((imagem) => imagem.size > 1024 * 1024)) {
-      setErro("Cada foto deve ter no máximo 1 MB.");
-      return;
-    }
+    try {
+      setErro("");
 
-    setErro("");
-    setImagens(novas);
+      const comprimidas: File[] = [];
+
+      for (const arquivo of selecionadas) {
+        if (!arquivo.type.startsWith("image/")) {
+          throw new Error("Selecione somente arquivos de imagem.");
+        }
+
+        let foto = arquivo;
+
+        if (arquivo.size > 1024 * 1024) {
+          const bitmap = await createImageBitmap(arquivo);
+          const canvas = document.createElement("canvas");
+
+          let largura = bitmap.width;
+          let altura = bitmap.height;
+
+          const limiteDimensao = 1920;
+          const escala = Math.min(
+            1,
+            limiteDimensao / Math.max(largura, altura)
+          );
+
+          largura = Math.round(largura * escala);
+          altura = Math.round(altura * escala);
+
+          canvas.width = largura;
+          canvas.height = altura;
+
+          const contexto = canvas.getContext("2d");
+
+          if (!contexto) {
+            bitmap.close();
+            throw new Error("Não foi possível processar a foto.");
+          }
+
+          contexto.drawImage(bitmap, 0, 0, largura, altura);
+          bitmap.close();
+
+          let qualidade = 0.85;
+
+          while (true) {
+            const blob = await new Promise<Blob | null>((resolve) =>
+              canvas.toBlob(resolve, "image/jpeg", qualidade)
+            );
+
+            if (!blob) {
+              throw new Error("Não foi possível comprimir a foto.");
+            }
+
+            if (blob.size <= 1024 * 1024) {
+              foto = new File(
+                [blob],
+                `${arquivo.name.replace(/\.[^.]+$/, "")}.jpg`,
+                { type: "image/jpeg" }
+              );
+              break;
+            }
+
+            qualidade -= 0.1;
+
+            if (qualidade < 0.4) {
+              throw new Error(
+                "Não foi possível reduzir a foto para menos de 1 MB."
+              );
+            }
+          }
+        }
+
+        comprimidas.push(foto);
+      }
+
+      setImagens((atuais) => [...atuais, ...comprimidas]);
+    } catch (error) {
+      setErro(
+        error instanceof Error
+          ? error.message
+          : "Erro ao processar as fotos."
+      );
+    }
   }
 
   if (review) {
@@ -353,7 +427,7 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
       <span>📷 Tirar foto</span>
       <input
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         capture="environment"
         disabled={enviando || imagens.length >= 3}
         onChange={(event) => {
