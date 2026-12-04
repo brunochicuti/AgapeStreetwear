@@ -268,6 +268,26 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
     }
   }
 
+    function adicionarImagens(arquivos: FileList | null) {
+    if (!arquivos) return;
+
+    const selecionadas = Array.from(arquivos);
+    const novas = [...imagens, ...selecionadas];
+
+    if (novas.length > 3) {
+      setErro("Você pode enviar no máximo 3 fotos.");
+      return;
+    }
+
+    if (novas.some((imagem) => imagem.size > 1024 * 1024)) {
+      setErro("Cada foto deve ter no máximo 1 MB.");
+      return;
+    }
+
+    setErro("");
+    setImagens(novas);
+  }
+
   if (review) {
     const mensagens = {
       PENDENTE: "Sua avaliação está aguardando aprovação.",
@@ -323,66 +343,72 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
         className="mt-3 w-full rounded-lg border border-gray-200 p-3 text-sm outline-none focus:border-black"
       />
 
-      <div className="mt-4">
-        <label className="text-sm font-semibold">
-          Fotos do produto (opcional)
-        </label>
+<div className="mt-4">
+  <label className="text-sm font-semibold">
+    Fotos do produto (opcional)
+  </label>
 
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          disabled={enviando}
-          onChange={(event) => {
-            const selecionadas = Array.from(event.target.files ?? []);
+  <div className="mt-3 flex flex-wrap gap-3">
+    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold hover:bg-gray-50">
+      <span>📷 Tirar foto</span>
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        disabled={enviando || imagens.length >= 3}
+        onChange={(event) => {
+          adicionarImagens(event.target.files);
+          event.target.value = "";
+        }}
+        className="hidden"
+      />
+    </label>
 
-            if (selecionadas.length > 3) {
-              setErro("Você pode selecionar no máximo 3 fotos.");
-              event.target.value = "";
-              return;
+    <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold hover:bg-gray-50">
+      <span>🖼️ Escolher da galeria</span>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        disabled={enviando || imagens.length >= 3}
+        onChange={(event) => {
+          adicionarImagens(event.target.files);
+          event.target.value = "";
+        }}
+        className="hidden"
+      />
+    </label>
+  </div>
+
+  <p className="mt-2 text-xs text-gray-500">
+    Até 3 fotos em JPG, PNG ou WEBP. Máximo de 1 MB por foto.
+  </p>
+
+  {imagens.length > 0 && (
+    <div className="mt-3 space-y-2">
+      {imagens.map((imagem, indice) => (
+        <div
+          key={`${imagem.name}-${indice}`}
+          className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 p-2 text-xs"
+        >
+          <span className="truncate">{imagem.name}</span>
+          <button
+            type="button"
+            disabled={enviando}
+            onClick={() =>
+              setImagens((atuais) =>
+                atuais.filter((_, i) => i !== indice)
+              )
             }
-
-            if (selecionadas.some((imagem) => imagem.size > 1024 * 1024)) {
-              setErro("Cada foto deve ter no máximo 1 MB.");
-              event.target.value = "";
-              return;
-            }
-
-            setErro("");
-            setImagens(selecionadas);
-          }}
-          className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
-        />
-
-        <p className="mt-1 text-xs text-gray-500">
-          Até 3 fotos em JPG, PNG ou WEBP. Máximo de 1 MB por foto.
-        </p>
-
-        {imagens.length > 0 && (
-          <div className="mt-3 space-y-2">
-            {imagens.map((imagem, indice) => (
-              <div
-                key={`${imagem.name}-${indice}`}
-                className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 p-2 text-xs"
-              >
-                <span className="truncate">{imagem.name}</span>
-                <button
-                  type="button"
-                  disabled={enviando}
-                  onClick={() =>
-                    setImagens((atuais) =>
-                      atuais.filter((_, i) => i !== indice)
-                    )
-                  }
-                  className="shrink-0 font-bold text-red-600"
-                >
-                  Remover
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+            className="shrink-0 font-bold text-red-600"
+          >
+            Remover
+          </button>
+        </div>
+      ))}
+    </div>
+  )}
+</div>
 
       {erro && (
         <p className="mt-2 text-sm text-red-600">{erro}</p>
