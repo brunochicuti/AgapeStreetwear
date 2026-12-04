@@ -253,6 +253,15 @@ const [avaliacao, avaliacoes] = await Promise.all([
           url: true,
         },
       },
+      orderItem: {
+      select: {
+        order: {
+          select: {
+            fullName: true,
+          },
+        },
+      },
+    },
     },
     orderBy: {
       createdAt: "desc",
@@ -424,8 +433,26 @@ const [avaliacao, avaliacoes] = await Promise.all([
                         </span>
                       </p>
 
-                      <p className="mt-1 text-xs font-semibold text-gray-500">
-                        Compra verificada
+                      <p className="mt-1 flex flex-wrap items-center gap-1 text-xs font-semibold text-gray-700">
+                        {review.orderItem.order.fullName?.trim().split(/\s+/)[0] || "Cliente"}
+                        <span className="inline-flex items-center gap-1 text-green-700">
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 3l2.2 2.2 3.1-.1.8 3 2.5 1.8-1.2 2.9 1.2 2.9-2.5 1.8-.8 3-3.1-.1L12 22l-2.2-2.2-3.1.1-.8-3-2.5-1.8 1.2-2.9-1.2-2.9 2.5-1.8.8-3 3.1.1L12 3z" />
+                            <path d="m9 12 2 2 4-4" />
+                          </svg>
+                          Compra verificada
+                        </span>
                       </p>
                     </div>
 

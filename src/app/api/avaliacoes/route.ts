@@ -273,7 +273,7 @@ export async function POST(request: Request) {
         stripeProductId: item.stripeProductId,
         rating,
         comment: comment || null,
-        status: "PENDENTE",
+        status: "APROVADA",
         images: {
           create: imagens,
         },

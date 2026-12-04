@@ -254,7 +254,7 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
       setReview({
         id: resultado.review?.id ?? "enviada",
         rating: nota,
-        status: "PENDENTE",
+        status: "APROVADA",
         comment: comentario.trim() || null,
       });
     } catch (error) {
@@ -271,7 +271,7 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
   if (review) {
     const mensagens = {
       PENDENTE: "Sua avaliação está aguardando aprovação.",
-      APROVADA: "Sua avaliação foi aprovada.",
+      APROVADA: "Sua avaliação foi publicada com sucesso!",
       REJEITADA: "Sua avaliação não foi aprovada.",
     };
 
