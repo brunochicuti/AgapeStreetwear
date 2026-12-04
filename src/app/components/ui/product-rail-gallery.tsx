@@ -1192,6 +1192,7 @@ function Detail({ uid, item, index, total, hanger, labels, reduced, source, onLi
   const [quantity, setQuantity] = React.useState(1);
   const [selectedSize, setSelectedSize] = React.useState<string | null>(null);
   const [descriptionExpanded, setDescriptionExpanded] = React.useState(false);
+  const [activeTab, setActiveTab] = React.useState<"produto" | "avaliacoes">("produto");
 
   const [sizeChartOpen, setSizeChartOpen] = React.useState(false);
   const [sizeChartZoomed, setSizeChartZoomed] = React.useState(false);
@@ -1440,52 +1441,95 @@ const aplicarRotacao = React.useCallback((valor: number) => {
             {item.name}
           </h3>
 
-          {item.ratingCount !== undefined && item.ratingCount > 0 && (
-            <div className="flex items-center justify-center gap-2 md:justify-start">
-              <div
-                className="flex items-center gap-0.5"
-                aria-label={`Avaliação média de ${item.ratingAverage?.toFixed(1)} de 5 estrelas`}
+          <div className="mt-2 border-b border-black/10">
+            <div className="flex gap-6" role="tablist" aria-label="Informações do produto">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "produto"}
+                onClick={() => setActiveTab("produto")}
+                className={`border-b-2 px-1 pb-3 text-sm font-semibold transition-colors ${
+                  activeTab === "produto"
+                    ? "border-red-600 text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
               >
-                {Array.from({ length: 5 }, (_, index) => (
-                  <span
-                    key={index}
-                    className={
-                      index < Math.round(item.ratingAverage ?? 0)
-                        ? "text-yellow-500"
-                        : "text-gray-300"
-                    }
-                  >
-                    ★
+                Produto
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "avaliacoes"}
+                onClick={() => setActiveTab("avaliacoes")}
+                className={`border-b-2 px-1 pb-3 text-sm font-semibold transition-colors ${
+                  activeTab === "avaliacoes"
+                    ? "border-red-600 text-foreground"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Avaliações ({item.ratingCount ?? 0})
+              </button>
+            </div>
+          </div>
+
+          {activeTab === "avaliacoes" && (
+            <section className="max-h-[55vh] space-y-4 overflow-y-auto py-3">
+              <div className="rounded-xl bg-white/70 p-4">
+                <div className="flex items-center gap-3">
+                  <span className="text-3xl font-bold">
+                    {item.ratingAverage?.toFixed(1) ?? "0.0"}
                   </span>
-                ))}
+                  <div>
+                    <div className="text-lg text-yellow-500">★★★★★</div>
+                    <p className="text-xs text-muted-foreground">
+                      {item.ratingCount ?? 0} avaliações
+                    </p>
+                  </div>
+                </div>
               </div>
 
-              <span className="text-sm text-muted-foreground">
-                {item.ratingAverage?.toFixed(1)} ({item.ratingCount} avaliações)
-              </span>
-            </div>
+              {item.reviews && item.reviews.length > 0 ? (
+                item.reviews.map((review) => (
+                  <article
+                    key={review.id}
+                    className="rounded-xl border border-black/10 bg-white/70 p-4 text-left"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold">{review.firstName}</span>
+                      <time className="text-xs text-muted-foreground">
+                        {new Date(review.createdAt).toLocaleDateString("pt-BR")}
+                      </time>
+                    </div>
+
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Compra verificada
+                    </p>
+
+                    <div className="mt-2 text-sm text-yellow-500">
+                      {"★".repeat(review.rating)}
+                      <span className="text-gray-300">
+                        {"★".repeat(5 - review.rating)}
+                      </span>
+                    </div>
+
+                    {review.comment && (
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                        {review.comment}
+                      </p>
+                    )}
+                  </article>
+                ))
+              ) : (
+                <p className="py-6 text-center text-sm text-muted-foreground">
+                  Ainda não há avaliações para este produto.
+                </p>
+              )}
+            </section>
           )}
 
-          {item.reviews?.filter((review) => review.comment?.trim()).slice(0, 2).map((review) => (
-            <article
-              key={review.id}
-              className="rounded-xl border border-black/10 bg-white/70 p-3 text-left"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-foreground">
-                  {review.firstName} · Compra verificada
-                </span>
-
-                <time className="text-[10px] text-muted-foreground">
-                  {new Date(review.createdAt).toLocaleDateString("pt-BR")}
-                </time>
-              </div>
-
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                {review.comment}
-              </p>
-            </article>
-          ))}
+          {activeTab === "produto" && (
+          <>
 
           {item.product && (
             <p className="text-2xl font-bold tracking-tight text-foreground">
@@ -1629,7 +1673,8 @@ const aplicarRotacao = React.useCallback((valor: number) => {
             </div>
 
             </div>
-
+          </>
+        )}
         </div>
       </div>
             {sizeChartOpen && sizeChart && (
