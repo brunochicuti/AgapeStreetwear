@@ -57,30 +57,77 @@ async function getProducts(): Promise<ProductType[]> {
     export default async function Home() {
       const productsBase = await getProducts();
 
-    const avaliacoes = await prisma.productReview.groupBy({
-      by: ["stripeProductId"],
-      where: {
-        status: "APROVADA",
-      },
-      _avg: {
-        rating: true,
-      },
-      _count: {
-        _all: true,
-      },
-    });
+const [avaliacoes, comentarios] = await Promise.all([
+  prisma.productReview.groupBy({
+    by: ["stripeProductId"],
+    where: {
+      status: "APROVADA",
+      stripeProductId: { in: productsBase.map((p) => p.id) },
+    },
+    _avg: {
+      rating: true,
+    },
+    _count: {
+      _all: true,
+    },
+  }),
 
-    const products = productsBase.map((product) => {
-      const avaliacao = avaliacoes.find(
-        (item) => item.stripeProductId === product.id
-      );
+  prisma.productReview.findMany({
+    where: {
+      status: "APROVADA",
+      stripeProductId: { in: productsBase.map((p) => p.id) },
+    },
+    select: {
+      id: true,
+      stripeProductId: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      images: {
+        select: {
+          url: true,
+        },
+      },
+      orderItem: {
+        select: {
+          order: {
+            select: {
+              fullName: true,
+            },
+          },
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+  }),
+]);
 
-      return {
-        ...product,
-        ratingAverage: avaliacao?._avg.rating ?? 0,
-        ratingCount: avaliacao?._count._all ?? 0,
-      };
-    });
+const products = productsBase.map((product) => {
+  const avaliacao = avaliacoes.find(
+    (item) => item.stripeProductId === product.id
+  );
+
+  const reviews = comentarios
+    .filter((review) => review.stripeProductId === product.id)
+    .map((review) => ({
+      id: review.id,
+      rating: review.rating,
+      comment: review.comment,
+      firstName:
+        review.orderItem.order.fullName?.trim().split(/\s+/)[0] || "Cliente",
+      createdAt: review.createdAt.toISOString(),
+      images: review.images,
+    }));
+
+  return {
+    ...product,
+    ratingAverage: avaliacao?._avg.rating ?? 0,
+    ratingCount: avaliacao?._count._all ?? 0,
+    reviews,
+  };
+});
 
   const images = await prisma.productImage.findMany({
     select: {

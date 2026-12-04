@@ -1,3 +1,14 @@
+export type ProductReviewType = {
+    id: string;
+    rating: number;
+    comment: string | null;
+    firstName: string;
+    createdAt: string;
+    images: {
+        url: string;
+    }[];
+};
+
 export type ProductType = {
     id: string;
     price: number | null;
@@ -12,4 +23,5 @@ export type ProductType = {
     size?: string | null;
     ratingAverage?: number;
     ratingCount?: number;
+    reviews?: ProductReviewType[];
 };

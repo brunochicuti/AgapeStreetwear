@@ -35,10 +35,21 @@ export interface RailGarment {
   /** Short facts listed in the detail view. */
   details?: string[];
 
-  ratingAverage?: number;
-  ratingCount?: number;
+ratingAverage?: number;
+ratingCount?: number;
 
-  product?: ProductType;
+reviews?: {
+  id: string;
+  rating: number;
+  comment: string | null;
+  firstName: string;
+  createdAt: string;
+  images: {
+    url: string;
+  }[];
+}[];
+
+product?: ProductType;
 }
 
 export interface ClothingRailHeroLabels {
@@ -1454,6 +1465,27 @@ const aplicarRotacao = React.useCallback((valor: number) => {
               </span>
             </div>
           )}
+
+          {item.reviews?.filter((review) => review.comment?.trim()).slice(0, 2).map((review) => (
+            <article
+              key={review.id}
+              className="rounded-xl border border-black/10 bg-white/70 p-3 text-left"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-foreground">
+                  {review.firstName} · Compra verificada
+                </span>
+
+                <time className="text-[10px] text-muted-foreground">
+                  {new Date(review.createdAt).toLocaleDateString("pt-BR")}
+                </time>
+              </div>
+
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                {review.comment}
+              </p>
+            </article>
+          ))}
 
           {item.product && (
             <p className="text-2xl font-bold tracking-tight text-foreground">
