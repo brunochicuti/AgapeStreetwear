@@ -208,9 +208,11 @@ function ListaProdutos({
   );
 }
 
+
 function FormularioAvaliacao({ produto }: { produto: Produto }) {
   const [nota, setNota] = useState(5);
   const [comentario, setComentario] = useState("");
+  const [imagens, setImagens] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState("");
   const [review, setReview] = useState(produto.review ?? null);
@@ -218,19 +220,27 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
   async function enviarAvaliacao(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErro("");
+
+    if (imagens.some((imagem) => imagem.size > 1024 * 1024)) {
+      setErro("Cada foto deve ter no máximo 1 MB.");
+      return;
+    }
+
     setEnviando(true);
 
     try {
+      const dados = new FormData();
+      dados.append("orderItemId", produto.id);
+      dados.append("rating", String(nota));
+      dados.append("comment", comentario.trim());
+
+      imagens.forEach((imagem) => {
+        dados.append("images", imagem);
+      });
+
       const resposta = await fetch("/api/avaliacoes", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderItemId: produto.id,
-          rating: nota,
-          comment: comentario.trim(),
-        }),
+        body: dados,
       });
 
       const resultado = await resposta.json();
@@ -313,6 +323,67 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
         className="mt-3 w-full rounded-lg border border-gray-200 p-3 text-sm outline-none focus:border-black"
       />
 
+      <div className="mt-4">
+        <label className="text-sm font-semibold">
+          Fotos do produto (opcional)
+        </label>
+
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          disabled={enviando}
+          onChange={(event) => {
+            const selecionadas = Array.from(event.target.files ?? []);
+
+            if (selecionadas.length > 3) {
+              setErro("Você pode selecionar no máximo 3 fotos.");
+              event.target.value = "";
+              return;
+            }
+
+            if (selecionadas.some((imagem) => imagem.size > 1024 * 1024)) {
+              setErro("Cada foto deve ter no máximo 1 MB.");
+              event.target.value = "";
+              return;
+            }
+
+            setErro("");
+            setImagens(selecionadas);
+          }}
+          className="mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
+        />
+
+        <p className="mt-1 text-xs text-gray-500">
+          Até 3 fotos em JPG, PNG ou WEBP. Máximo de 1 MB por foto.
+        </p>
+
+        {imagens.length > 0 && (
+          <div className="mt-3 space-y-2">
+            {imagens.map((imagem, indice) => (
+              <div
+                key={`${imagem.name}-${indice}`}
+                className="flex items-center justify-between gap-2 rounded-lg bg-gray-50 p-2 text-xs"
+              >
+                <span className="truncate">{imagem.name}</span>
+                <button
+                  type="button"
+                  disabled={enviando}
+                  onClick={() =>
+                    setImagens((atuais) =>
+                      atuais.filter((_, i) => i !== indice)
+                    )
+                  }
+                  className="shrink-0 font-bold text-red-600"
+                >
+                  Remover
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       {erro && (
         <p className="mt-2 text-sm text-red-600">{erro}</p>
       )}
@@ -327,6 +398,7 @@ function FormularioAvaliacao({ produto }: { produto: Produto }) {
     </form>
   );
 }
+
   
 
 function ResumoPedido({ pedido }: { pedido: Pedido }) {

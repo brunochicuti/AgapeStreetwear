@@ -101,7 +101,7 @@ model OrderItem {
   color           String?
   size            String?
 
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order  Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   review ProductReview?
 
   @@index([orderId])
@@ -199,7 +199,6 @@ model PrivacyRequest {
   @@index([userId])
 }
 
-
 enum ProductImageAngle {
   FRENTE
   LADO
@@ -238,5 +237,19 @@ model ProductReview {
 
   orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
 
+  images ProductReviewImage[]
+
   @@index([stripeProductId, status])
+}
+
+model ProductReviewImage {
+  id        String   @id @default(cuid())
+  reviewId  String
+  url       String
+  publicId  String
+  createdAt DateTime @default(now())
+
+  review ProductReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
 }

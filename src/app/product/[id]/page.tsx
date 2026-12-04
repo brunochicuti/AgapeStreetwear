@@ -223,18 +223,44 @@ async function ProductContent({ params }: ProductPageProps) {
     notFound();
   }
 
-  const avaliacao = await prisma.productReview.aggregate({
-  where: {
-    stripeProductId: product.id,
-    status: "APROVADA",
-  },
-  _avg: {
-    rating: true,
-  },
-  _count: {
-    _all: true,
-  },
-});
+
+const [avaliacao, avaliacoes] = await Promise.all([
+  prisma.productReview.aggregate({
+    where: {
+      stripeProductId: product.id,
+      status: "APROVADA",
+    },
+    _avg: {
+      rating: true,
+    },
+    _count: {
+      _all: true,
+    },
+  }),
+
+  prisma.productReview.findMany({
+    where: {
+      stripeProductId: product.id,
+      status: "APROVADA",
+    },
+    select: {
+      id: true,
+      rating: true,
+      comment: true,
+      createdAt: true,
+      images: {
+        select: {
+          url: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "desc",
+    },
+    take: 20,
+  }),
+]);
+
 
   const productUrl = `https://agapestreetwear.com.br/product/${product.id}`;
 
@@ -336,10 +362,114 @@ async function ProductContent({ params }: ProductPageProps) {
           heading="Agape Streetwear"
           caption="Conheça nossa coleção de roupas streetwear e peças com identidade própria."
         />
+
       </div>
+
+      <section
+        className="bg-white px-5 py-16 text-gray-900 sm:px-10 lg:px-20"
+        aria-label="Avaliações dos clientes"
+      >
+        <div className="mx-auto max-w-6xl">
+          <div className="border-b border-gray-200 pb-8">
+            <p className="text-xs font-bold uppercase tracking-[0.25em] text-gray-500">
+              EXPERIÊNCIA DOS CLIENTES
+            </p>
+
+            <h2 className="mt-3 text-3xl font-black uppercase tracking-tight">
+              Avaliações do produto
+            </h2>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span className="text-3xl font-black">
+                {(avaliacao._avg.rating ?? 0).toFixed(1)}
+              </span>
+
+              <div>
+                <p className="text-xl tracking-widest text-yellow-500">
+                  {"★".repeat(
+                    Math.round(avaliacao._avg.rating ?? 0)
+                  )}
+                  <span className="text-gray-300">
+                    {"★".repeat(
+                      5 - Math.round(avaliacao._avg.rating ?? 0)
+                    )}
+                  </span>
+                </p>
+
+                <p className="text-xs text-gray-500">
+                  {avaliacao._count._all}{" "}
+                  {avaliacao._count._all === 1
+                    ? "avaliação"
+                    : "avaliações"}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {avaliacoes.length === 0 ? (
+            <p className="py-12 text-sm text-gray-500">
+              Este produto ainda não possui avaliações. Seja o primeiro
+              a compartilhar sua experiência!
+            </p>
+          ) : (
+            <div className="divide-y divide-gray-200">
+              {avaliacoes.map((review) => (
+                <article key={review.id} className="py-8">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-lg tracking-widest text-yellow-500">
+                        {"★".repeat(review.rating)}
+                        <span className="text-gray-300">
+                          {"★".repeat(5 - review.rating)}
+                        </span>
+                      </p>
+
+                      <p className="mt-1 text-xs font-semibold text-gray-500">
+                        Compra verificada
+                      </p>
+                    </div>
+
+                    <time className="text-xs text-gray-400">
+                      {review.createdAt.toLocaleDateString("pt-BR")}
+                    </time>
+                  </div>
+
+                  {review.comment && (
+                    <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-gray-700">
+                      {review.comment}
+                    </p>
+                  )}
+
+                  {review.images.length > 0 && (
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      {review.images.map((imagem, index) => (
+                        <a
+                          key={index}
+                          href={imagem.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block"
+                        >
+                          <img
+                            src={imagem.url}
+                            alt={`Foto ${index + 1} enviada por cliente`}
+                            loading="lazy"
+                            className="h-28 w-28 rounded-xl border border-gray-200 object-cover transition hover:opacity-80 sm:h-36 sm:w-36"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
     </>
   );
 }
+
 
 export default function ProductPage({ params }: ProductPageProps) {
   return (
