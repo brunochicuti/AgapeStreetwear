@@ -1193,6 +1193,7 @@ function Detail({ uid, item, index, total, hanger, labels, reduced, source, onLi
   const [selectedSize, setSelectedSize] = React.useState<string | null>(null);
   const [descriptionExpanded, setDescriptionExpanded] = React.useState(false);
   const [activeTab, setActiveTab] = React.useState<"produto" | "avaliacoes">("produto");
+  const [selectedReviewImage, setSelectedReviewImage] = React.useState<string | null>(null);
 
   const [sizeChartOpen, setSizeChartOpen] = React.useState(false);
   const [sizeChartZoomed, setSizeChartZoomed] = React.useState(false);
@@ -1520,23 +1521,57 @@ const aplicarRotacao = React.useCallback((valor: number) => {
                       )}
 
                       {review.images && review.images.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-3">
-                          {review.images.map((imagem, index) => (
-                            <a
-                              key={`${review.id}-${index}`}
-                              href={imagem.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="block"
-                            >
-                              <img
-                                src={imagem.url}
-                                alt={`Foto ${index + 1} enviada por cliente`}
-                                loading="lazy"
-                                className="h-24 w-24 rounded-xl border border-black/10 object-cover transition hover:opacity-80 sm:h-28 sm:w-28"
-                              />
-                            </a>
-                          ))}
+                        <div className="relative mt-3">
+                          <div
+                            className="flex gap-3 overflow-x-auto scroll-smooth snap-x snap-mandatory pb-2"
+                          >
+                            {review.images.map((imagem, index) => (
+                              <button
+                                key={`${review.id}-${index}`}
+                                type="button"
+                                onClick={() => setSelectedReviewImage(imagem.url)}
+                                className="shrink-0 snap-start overflow-hidden rounded-xl border border-black/10 focus:outline-none focus:ring-2 focus:ring-black/40"
+                                aria-label={`Ampliar foto ${index + 1} da avaliação`}
+                              >
+                                <img
+                                  src={imagem.url}
+                                  alt={`Foto ${index + 1} enviada por cliente`}
+                                  loading="lazy"
+                                  className="h-24 w-24 object-cover transition hover:scale-105 sm:h-28 sm:w-28"
+                                />
+                              </button>
+                            ))}
+                          </div>
+
+                          {review.images.length > 1 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.currentTarget.parentElement
+                                    ?.querySelector("div")
+                                    ?.scrollBy({ left: -180, behavior: "smooth" });
+                                }}
+                                className="absolute left-1 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-md sm:flex"
+                                aria-label="Fotos anteriores"
+                              >
+                                ‹
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={(event) => {
+                                  event.currentTarget.parentElement
+                                    ?.querySelector("div")
+                                    ?.scrollBy({ left: 180, behavior: "smooth" });
+                                }}
+                                className="absolute right-1 top-1/2 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-md sm:flex"
+                                aria-label="Próximas fotos"
+                              >
+                                ›
+                              </button>
+                            </>
+                          )}
                         </div>
                       )}
                   </article>
@@ -1764,6 +1799,39 @@ const aplicarRotacao = React.useCallback((valor: number) => {
           </div>
         </div>
       )}
+
+            {selectedReviewImage && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Foto da avaliação ampliada"
+          onClick={() => setSelectedReviewImage(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setSelectedReviewImage(null);
+            }
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedReviewImage(null)}
+            aria-label="Fechar foto ampliada"
+            className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-3xl text-white transition hover:bg-white/30"
+          >
+            ×
+          </button>
+
+          <img
+            src={selectedReviewImage}
+            alt="Foto ampliada enviada por cliente"
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[85dvh] max-w-full rounded-lg object-contain shadow-2xl"
+          />
+        </div>
+      )}
+
     </div>,
     document.body,
   );
