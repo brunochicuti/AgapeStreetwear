@@ -1491,7 +1491,12 @@ const aplicarRotacao = React.useCallback((valor: number) => {
               </div>
 
               {item.reviews && item.reviews.length > 0 ? (
-                item.reviews.map((review) => (
+                item.reviews
+                .filter(
+                  (review) =>
+                    Boolean(review.comment?.trim()) || review.images.length > 0
+                )
+                .map((review) => (
                   <article
                     key={review.id}
                     className="rounded-xl border border-black/10 bg-white/70 p-4 text-left"
