@@ -1513,11 +1513,32 @@ const aplicarRotacao = React.useCallback((valor: number) => {
                       </span>
                     </div>
 
-                    {review.comment && (
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                        {review.comment}
-                      </p>
-                    )}
+                      {review.comment && (
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                          {review.comment}
+                        </p>
+                      )}
+
+                      {review.images && review.images.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-3">
+                          {review.images.map((imagem, index) => (
+                            <a
+                              key={`${review.id}-${index}`}
+                              href={imagem.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block"
+                            >
+                              <img
+                                src={imagem.url}
+                                alt={`Foto ${index + 1} enviada por cliente`}
+                                loading="lazy"
+                                className="h-24 w-24 rounded-xl border border-black/10 object-cover transition hover:opacity-80 sm:h-28 sm:w-28"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                   </article>
                 ))
               ) : (
