@@ -63,6 +63,10 @@ const [avaliacoes, comentarios] = await Promise.all([
     where: {
       status: "APROVADA",
       stripeProductId: { in: productsBase.map((p) => p.id) },
+      OR: [
+        { comment: { not: null } },
+        { images: { some: {} } },
+      ],
     },
     _avg: {
       rating: true,
